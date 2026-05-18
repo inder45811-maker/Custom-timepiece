@@ -1,17 +1,284 @@
 import { getDb } from "../api/queries/connection";
-// TODO: import tables from "./schema"
+import { categories, products, configOptions, reviews } from "./schema";
 
 async function seed() {
   const db = getDb();
   console.log("Seeding database...");
 
-  // TODO: insert seed data, e.g.
-  // await db.insert(schema.posts).values([
-  //   { title: "First post", content: "Hello world" },
-  // ]);
+  // Seed categories
+  await db.insert(categories).values([
+    { name: "GMT Mods", slug: "gmt-mods", description: "Dual time zone watches with GMT functionality", image: "/images/collection-gmt.jpg", sortOrder: 1 },
+    { name: "SeikoJust Mods", slug: "seikojust-mods", description: "Classic dress watches with timeless elegance", image: "/images/collection-seikojust.jpg", sortOrder: 2 },
+    { name: "Seitona Mods", slug: "seitona-mods", description: "Racing-inspired chronograph timepieces", image: "/images/collection-seitona.jpg", sortOrder: 3 },
+    { name: "Nautiko Mods", slug: "nautiko-mods", description: "Nautical dive watches for ocean enthusiasts", image: "/images/collection-nautiko.jpg", sortOrder: 4 },
+    { name: "SeikoDweller Mods", slug: "seikodweller-mods", description: "Robust tool watches built for adventure", image: "/images/collection-dweller.jpg", sortOrder: 5 },
+    { name: "Santeiko Mods", slug: "santeiko-mods", description: "Elegant dress watches with refined style", image: "/images/collection-santeiko.jpg", sortOrder: 6 },
+    { name: "Day-Date Mods", slug: "daydate-mods", description: "Presidential style with day and date display", image: "/images/collection-daydate.jpg", sortOrder: 7 },
+    { name: "Oak Mods", slug: "oak-mods", description: "Octagonal bezel luxury sports watches", image: "/images/collection-oak.jpg", sortOrder: 8 },
+  ]);
+  console.log("Categories seeded");
 
-  console.log("Done.");
-  process.exit(0); // close MySQL connection pool
+  // Seed products
+  await db.insert(products).values([
+    // Configurator base models
+    {
+      name: "DAY-DATE CONFIGURATOR",
+      slug: "daydate-configurator",
+      description: "Build your own presidential-style watch with day and date complications. Choose from gold, rose gold, or steel cases with a variety of dial colors.",
+      shortDescription: "Presidential style configurator",
+      basePrice: "315.00",
+      image: "/images/config-daydate.jpg",
+      categoryId: 7,
+      modelType: "daydate",
+      rating: "4.8",
+      reviewCount: 12,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH36", caseSize: "36mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "SEIKOJUST CONFIGURATOR",
+      slug: "seikojust-configurator",
+      description: "Create a classic dress watch with fluted bezel options. The perfect blend of elegance and versatility for any occasion.",
+      shortDescription: "Classic dress watch configurator",
+      basePrice: "299.00",
+      image: "/images/config-seikojust.jpg",
+      categoryId: 2,
+      modelType: "seikojust",
+      rating: "4.9",
+      reviewCount: 18,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "36mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "GMT CONFIGURATOR",
+      slug: "gmt-configurator",
+      description: "Design your own dual time zone watch. Perfect for travelers and watch enthusiasts who appreciate functional complications.",
+      shortDescription: "Dual time zone configurator",
+      basePrice: "299.00",
+      image: "/images/config-gmt.jpg",
+      categoryId: 1,
+      modelType: "gmt",
+      rating: "4.9",
+      reviewCount: 24,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH34", caseSize: "40mm", waterResistance: "200m", crystal: "Sapphire" }),
+    },
+    {
+      name: "SEITONA CONFIGURATOR",
+      slug: "seitona-configurator",
+      description: "Build a racing chronograph with your choice of dial, bezel, and strap combinations. Bold, sporty, and unmistakably stylish.",
+      shortDescription: "Chronograph configurator",
+      basePrice: "299.00",
+      image: "/images/config-seitona.jpg",
+      categoryId: 3,
+      modelType: "seitona",
+      rating: "4.7",
+      reviewCount: 15,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko VK63", caseSize: "40mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "OAK CONFIGURATOR",
+      slug: "oak-configurator",
+      description: "Create an octagonal bezel luxury sports watch. Iconic integrated bracelet design with tapisserie dial patterns.",
+      shortDescription: "Luxury sports configurator",
+      basePrice: "329.00",
+      image: "/images/config-oak.jpg",
+      categoryId: 8,
+      modelType: "oak",
+      rating: "4.8",
+      reviewCount: 10,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "41mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    // Best seller pre-built models
+    {
+      name: "Seamaster Mod - 007 Edition",
+      slug: "seamaster-007",
+      description: "A tribute to the classic diver watch. Black wave dial with red-tipped seconds hand and helium escape valve. Built for the depths.",
+      shortDescription: "Diver watch with wave dial",
+      basePrice: "299.00",
+      salePrice: "349.00",
+      image: "/images/product-seamaster.jpg",
+      categoryId: 4,
+      rating: "4.9",
+      reviewCount: 32,
+      inStock: false,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "41mm", waterResistance: "300m", crystal: "Sapphire" }),
+    },
+    {
+      name: "GMT Mod - Bruce Wayne Edition",
+      slug: "gmt-bruce-wayne",
+      description: "All-black stealth GMT. PVD coated case and bracelet with a black dial. The ultimate tactical timepiece for the modern vigilante.",
+      shortDescription: "All-black stealth GMT",
+      basePrice: "299.00",
+      salePrice: "349.00",
+      image: "/images/product-gmt-bruce.jpg",
+      categoryId: 1,
+      rating: "4.9",
+      reviewCount: 18,
+      inStock: true,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko NH34", caseSize: "40mm", waterResistance: "200m", crystal: "Sapphire" }),
+    },
+    {
+      name: "SeikoJust Mod - Roman Grey",
+      slug: "seikojust-roman-grey",
+      description: "Understated elegance with a grey sunburst dial and Roman numeral markers. The perfect dress watch for formal occasions.",
+      shortDescription: "Grey dial dress watch",
+      basePrice: "279.00",
+      salePrice: "299.00",
+      image: "/images/product-seikojust-grey.jpg",
+      categoryId: 2,
+      rating: "4.8",
+      reviewCount: 14,
+      inStock: true,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "36mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "Seitona Mod Rose Gold - Oysterflex Chocolate",
+      slug: "seitona-rose-gold-chocolate",
+      description: "Luxury chronograph with rose gold case and rich chocolate brown dial. Paired with a premium rubber strap for ultimate comfort.",
+      shortDescription: "Rose gold chronograph",
+      basePrice: "299.00",
+      salePrice: "329.00",
+      image: "/images/product-seitona-choco.jpg",
+      categoryId: 3,
+      rating: "4.9",
+      reviewCount: 8,
+      inStock: true,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko VK63", caseSize: "40mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "SeikoJust Mod - Olive Green Arabic",
+      slug: "seikojust-olive-green",
+      description: "A fresh take on the classic dress watch. Olive green dial with Arabic numerals and a smooth bezel. Perfect for everyday wear.",
+      shortDescription: "Olive green dial dress watch",
+      basePrice: "279.00",
+      salePrice: "299.00",
+      image: "/images/collection-dweller.jpg",
+      categoryId: 2,
+      rating: "4.7",
+      reviewCount: 9,
+      inStock: false,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "36mm", waterResistance: "100m", crystal: "Sapphire" }),
+    },
+    {
+      name: "GMT Mod - Batman Edition",
+      slug: "gmt-batman",
+      description: "Iconic black and blue bezel GMT. The Batman is one of the most recognizable and sought-after colorways in watch collecting.",
+      shortDescription: "Black and blue GMT",
+      basePrice: "299.00",
+      salePrice: "349.00",
+      image: "/images/collection-gmt.jpg",
+      categoryId: 1,
+      rating: "4.9",
+      reviewCount: 22,
+      inStock: true,
+      isBestseller: true,
+      specifications: JSON.stringify({ movement: "Seiko NH34", caseSize: "40mm", waterResistance: "200m", crystal: "Sapphire" }),
+    },
+  ]);
+  console.log("Products seeded");
+
+  // Seed config options for configurator models
+  const configData = [
+    // DAY-DATE options
+    { productId: 1, groupName: "Case Material", optionValue: "steel", optionLabel: "Stainless Steel", priceModifier: "0", sortOrder: 1 },
+    { productId: 1, groupName: "Case Material", optionValue: "gold", optionLabel: "Yellow Gold", priceModifier: "80", colorCode: "#D4AF37", sortOrder: 2 },
+    { productId: 1, groupName: "Case Material", optionValue: "rosegold", optionLabel: "Rose Gold", priceModifier: "80", colorCode: "#E8B4B8", sortOrder: 3 },
+    { productId: 1, groupName: "Case Material", optionValue: "black", optionLabel: "Black PVD", priceModifier: "50", colorCode: "#1E293B", sortOrder: 4 },
+    { productId: 1, groupName: "Dial Color", optionValue: "green", optionLabel: "Green", priceModifier: "0", colorCode: "#166534", sortOrder: 1 },
+    { productId: 1, groupName: "Dial Color", optionValue: "blue", optionLabel: "Blue", priceModifier: "0", colorCode: "#1E3A5F", sortOrder: 2 },
+    { productId: 1, groupName: "Dial Color", optionValue: "black", optionLabel: "Black", priceModifier: "0", colorCode: "#0A0A0A", sortOrder: 3 },
+    { productId: 1, groupName: "Dial Color", optionValue: "white", optionLabel: "White", priceModifier: "0", colorCode: "#F8F8F8", sortOrder: 4 },
+    { productId: 1, groupName: "Dial Color", optionValue: "champagne", optionLabel: "Champagne", priceModifier: "10", colorCode: "#F5E6C8", sortOrder: 5 },
+    { productId: 1, groupName: "Bezel Style", optionValue: "fluted", optionLabel: "Fluted", priceModifier: "30", sortOrder: 1 },
+    { productId: 1, groupName: "Bezel Style", optionValue: "smooth", optionLabel: "Smooth", priceModifier: "0", sortOrder: 2 },
+    { productId: 1, groupName: "Bezel Style", optionValue: "diamond", optionLabel: "Diamond", priceModifier: "120", sortOrder: 3 },
+    { productId: 1, groupName: "Strap Type", optionValue: "oyster", optionLabel: "Oyster Bracelet", priceModifier: "0", sortOrder: 1 },
+    { productId: 1, groupName: "Strap Type", optionValue: "jubilee", optionLabel: "Jubilee Bracelet", priceModifier: "20", sortOrder: 2 },
+    { productId: 1, groupName: "Strap Type", optionValue: "leather", optionLabel: "Leather Strap", priceModifier: "-10", sortOrder: 3 },
+    { productId: 1, groupName: "Strap Type", optionValue: "president", optionLabel: "President Bracelet", priceModifier: "40", sortOrder: 4 },
+    // SEIKOJUST options
+    { productId: 2, groupName: "Case Material", optionValue: "steel", optionLabel: "Stainless Steel", priceModifier: "0", sortOrder: 1 },
+    { productId: 2, groupName: "Case Material", optionValue: "twotone", optionLabel: "Two-Tone", priceModifier: "60", sortOrder: 2 },
+    { productId: 2, groupName: "Case Material", optionValue: "rosegold", optionLabel: "Rose Gold", priceModifier: "70", colorCode: "#E8B4B8", sortOrder: 3 },
+    { productId: 2, groupName: "Dial Color", optionValue: "blue", optionLabel: "Blue", priceModifier: "0", colorCode: "#1E3A5F", sortOrder: 1 },
+    { productId: 2, groupName: "Dial Color", optionValue: "black", optionLabel: "Black", priceModifier: "0", colorCode: "#0A0A0A", sortOrder: 2 },
+    { productId: 2, groupName: "Dial Color", optionValue: "white", optionLabel: "White", priceModifier: "0", colorCode: "#F8F8F8", sortOrder: 3 },
+    { productId: 2, groupName: "Dial Color", optionValue: "grey", optionLabel: "Grey", priceModifier: "0", colorCode: "#6B7280", sortOrder: 4 },
+    { productId: 2, groupName: "Dial Color", optionValue: "green", optionLabel: "Green", priceModifier: "10", colorCode: "#166534", sortOrder: 5 },
+    { productId: 2, groupName: "Bezel Style", optionValue: "fluted", optionLabel: "Fluted", priceModifier: "25", sortOrder: 1 },
+    { productId: 2, groupName: "Bezel Style", optionValue: "smooth", optionLabel: "Smooth", priceModifier: "0", sortOrder: 2 },
+    { productId: 2, groupName: "Bezel Style", optionValue: "domed", optionLabel: "Domed", priceModifier: "15", sortOrder: 3 },
+    { productId: 2, groupName: "Strap Type", optionValue: "jubilee", optionLabel: "Jubilee Bracelet", priceModifier: "0", sortOrder: 1 },
+    { productId: 2, groupName: "Strap Type", optionValue: "oyster", optionLabel: "Oyster Bracelet", priceModifier: "0", sortOrder: 2 },
+    { productId: 2, groupName: "Strap Type", optionValue: "leather", optionLabel: "Leather Strap", priceModifier: "-15", sortOrder: 3 },
+    // GMT options
+    { productId: 3, groupName: "Case Material", optionValue: "steel", optionLabel: "Stainless Steel", priceModifier: "0", sortOrder: 1 },
+    { productId: 3, groupName: "Case Material", optionValue: "black", optionLabel: "Black PVD", priceModifier: "50", colorCode: "#1E293B", sortOrder: 2 },
+    { productId: 3, groupName: "Case Material", optionValue: "rosegold", optionLabel: "Rose Gold", priceModifier: "70", colorCode: "#E8B4B8", sortOrder: 3 },
+    { productId: 3, groupName: "Bezel Style", optionValue: "batman", optionLabel: "Black/Blue (Batman)", priceModifier: "0", sortOrder: 1 },
+    { productId: 3, groupName: "Bezel Style", optionValue: "coke", optionLabel: "Black/Red (Coke)", priceModifier: "0", sortOrder: 2 },
+    { productId: 3, groupName: "Bezel Style", optionValue: "sprite", optionLabel: "Black/Green (Sprite)", priceModifier: "10", sortOrder: 3 },
+    { productId: 3, groupName: "Bezel Style", optionValue: "rootbeer", optionLabel: "Brown/Bronze (Root Beer)", priceModifier: "10", sortOrder: 4 },
+    { productId: 3, groupName: "Dial Color", optionValue: "black", optionLabel: "Black", priceModifier: "0", colorCode: "#0A0A0A", sortOrder: 1 },
+    { productId: 3, groupName: "Dial Color", optionValue: "blue", optionLabel: "Blue", priceModifier: "0", colorCode: "#1E3A5F", sortOrder: 2 },
+    { productId: 3, groupName: "Strap Type", optionValue: "oyster", optionLabel: "Oyster Bracelet", priceModifier: "0", sortOrder: 1 },
+    { productId: 3, groupName: "Strap Type", optionValue: "jubilee", optionLabel: "Jubilee Bracelet", priceModifier: "15", sortOrder: 2 },
+    { productId: 3, groupName: "Strap Type", optionValue: "rubber", optionLabel: "Rubber Strap", priceModifier: "-20", sortOrder: 3 },
+    // SEITONA options
+    { productId: 4, groupName: "Case Material", optionValue: "steel", optionLabel: "Stainless Steel", priceModifier: "0", sortOrder: 1 },
+    { productId: 4, groupName: "Case Material", optionValue: "rosegold", optionLabel: "Rose Gold", priceModifier: "80", colorCode: "#E8B4B8", sortOrder: 2 },
+    { productId: 4, groupName: "Case Material", optionValue: "black", optionLabel: "Black PVD", priceModifier: "50", colorCode: "#1E293B", sortOrder: 3 },
+    { productId: 4, groupName: "Dial Color", optionValue: "black", optionLabel: "Black", priceModifier: "0", colorCode: "#0A0A0A", sortOrder: 1 },
+    { productId: 4, groupName: "Dial Color", optionValue: "white", optionLabel: "White (Panda)", priceModifier: "0", colorCode: "#F8F8F8", sortOrder: 2 },
+    { productId: 4, groupName: "Dial Color", optionValue: "blue", optionLabel: "Blue", priceModifier: "10", colorCode: "#1E3A5F", sortOrder: 3 },
+    { productId: 4, groupName: "Dial Color", optionValue: "brown", optionLabel: "Chocolate Brown", priceModifier: "10", colorCode: "#5C3A1E", sortOrder: 4 },
+    { productId: 4, groupName: "Strap Type", optionValue: "oyster", optionLabel: "Oyster Bracelet", priceModifier: "0", sortOrder: 1 },
+    { productId: 4, groupName: "Strap Type", optionValue: "rubber", optionLabel: "Rubber Strap", priceModifier: "-10", sortOrder: 2 },
+    { productId: 4, groupName: "Strap Type", optionValue: "leather", optionLabel: "Leather Strap", priceModifier: "-5", sortOrder: 3 },
+    // OAK options
+    { productId: 5, groupName: "Case Material", optionValue: "steel", optionLabel: "Stainless Steel", priceModifier: "0", sortOrder: 1 },
+    { productId: 5, groupName: "Case Material", optionValue: "rosegold", optionLabel: "Rose Gold", priceModifier: "90", colorCode: "#E8B4B8", sortOrder: 2 },
+    { productId: 5, groupName: "Case Material", optionValue: "twotone", optionLabel: "Two-Tone", priceModifier: "70", sortOrder: 3 },
+    { productId: 5, groupName: "Dial Color", optionValue: "blue", optionLabel: "Bleu", priceModifier: "0", colorCode: "#1E3A5F", sortOrder: 1 },
+    { productId: 5, groupName: "Dial Color", optionValue: "black", optionLabel: "Black", priceModifier: "0", colorCode: "#0A0A0A", sortOrder: 2 },
+    { productId: 5, groupName: "Dial Color", optionValue: "green", optionLabel: "Green", priceModifier: "10", colorCode: "#166534", sortOrder: 3 },
+    { productId: 5, groupName: "Dial Color", optionValue: "white", optionLabel: "White", priceModifier: "0", colorCode: "#F8F8F8", sortOrder: 4 },
+    { productId: 5, groupName: "Strap Type", optionValue: "integrated", optionLabel: "Integrated Bracelet", priceModifier: "0", sortOrder: 1 },
+    { productId: 5, groupName: "Strap Type", optionValue: "rubber", optionLabel: "Rubber Strap", priceModifier: "-15", sortOrder: 2 },
+    { productId: 5, groupName: "Strap Type", optionValue: "leather", optionLabel: "Leather Strap", priceModifier: "-10", sortOrder: 3 },
+  ];
+
+  await db.insert(configOptions).values(configData);
+  console.log("Config options seeded");
+
+  // Seed reviews
+  await db.insert(reviews).values([
+    { productId: 7, userName: "James R.", rating: 5, comment: "This watch IS stunning — will be back. Customer service was great, so pleased with the whole process. Thanks Custom Timepiece!", isVerified: true },
+    { productId: 7, userName: "Ryan Stephens", rating: 5, comment: "Turned out better than expected will be buying again", isVerified: true },
+    { productId: 7, userName: "Antonio P.", rating: 5, comment: "Im very happy with my purchase the watch have fantastic quality and meeting all my requirements configuration very nice packed fast delivery", isVerified: true },
+    { productId: 8, userName: "David K.", rating: 5, comment: "Awesome watch, really impressed by the quality. Weight is great and has all the desired features. Service as always is 5 star!", isVerified: true },
+    { productId: 8, userName: "Andrew M.", rating: 5, comment: "Quality of this watch is unbelievable. Service is also top notch. Quick response when I asked a question. Really fast turn around.", isVerified: true },
+    { productId: 9, userName: "Sam T.", rating: 4, comment: "Absolutely amazing time piece. Will definitely be buying another piece from here", isVerified: true },
+    { productId: 9, userName: "Mike P.", rating: 5, comment: "Ordered a custom GMT and it was absolutely stunning. Fantastic product, great service and fast lead time. Will buy again", isVerified: true },
+    { productId: 10, userName: "Brian M.", rating: 5, comment: "Great simple system with loads of choices. The configurator was fun to use and the final product exceeded expectations.", isVerified: true },
+    { productId: 6, userName: "Graeme B.", rating: 5, comment: "This is my third watch from Custom Timepiece. Safe to say the watch is fantastic. Just so nice on the wrist, clean, perfect in fact.", isVerified: true },
+    { productId: 6, userName: "Josh T.", rating: 5, comment: "Class, looks & feels incredible! The attention to detail is superb.", isVerified: true },
+  ]);
+  console.log("Reviews seeded");
+
+  console.log("Seeding complete!");
+  process.exit(0);
 }
 
-seed();
+seed().catch((err) => {
+  console.error("Seed error:", err);
+  process.exit(1);
+});
