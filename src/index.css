@@ -72,13 +72,4 @@
   .bg-navy {
     background-color: var(--navy-950);
   }
-  .bg-navy-900 {
-    background-color: var(--navy-900);
-  }
-  .bg-navy-800 {
-    background-color: var(--navy-800);
-  }
-  .border-gold {
-    border-color: var(--gold-400);
-  }
 }

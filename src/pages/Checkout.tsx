@@ -6,281 +6,104 @@ import { ArrowLeft, CreditCard, Truck } from 'lucide-react'
 export default function Checkout() {
   const navigate = useNavigate()
   const { data: cartItems } = trpc.cart.get.useQuery()
-  const [formData, setFormData] = useState({
-    fullName: '',
-    email: '',
-    address1: '',
-    address2: '',
-    city: '',
-    state: '',
-    postalCode: '',
-    country: 'US',
-    phone: '',
-    notes: '',
-  })
+  const [form, setForm] = useState({ fullName: '', email: '', address1: '', address2: '', city: '', state: '', postalCode: '', country: 'US', phone: '', notes: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const utils = trpc.useUtils()
   const createOrder = trpc.order.create.useMutation({
-    onSuccess: (data) => {
-      utils.cart.get.invalidate()
-      utils.cart.getCount.invalidate()
-      navigate(`/order-success?order=${data.orderNumber}`)
-    },
+    onSuccess: (data) => { utils.cart.get.invalidate(); navigate(`/order-success?order=${data.orderNumber}`) },
   })
 
   const items = cartItems ?? []
-  const subtotal = items.reduce((sum, item) => sum + Number(item.unitPrice) * (item.quantity ?? 1), 0)
+  const subtotal = items.reduce((s, i) => s + Number(i.unitPrice) * (i.quantity ?? 1), 0)
   const shipping = subtotal > 200 ? 0 : 15
   const total = subtotal + shipping
 
   const validate = () => {
-    const newErrors: Record<string, string> = {}
-    if (!formData.fullName.trim()) newErrors.fullName = 'Required'
-    if (!formData.email.trim() || !/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = 'Valid email required'
-    if (!formData.address1.trim()) newErrors.address1 = 'Required'
-    if (!formData.city.trim()) newErrors.city = 'Required'
-    if (!formData.state.trim()) newErrors.state = 'Required'
-    if (!formData.postalCode.trim()) newErrors.postalCode = 'Required'
-    if (!formData.phone.trim()) newErrors.phone = 'Required'
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
+    const e: Record<string, string> = {}
+    if (!form.fullName.trim()) e.fullName = 'Required'
+    if (!form.email.trim() || !/\S+@\S+\.\S+/.test(form.email)) e.email = 'Valid email required'
+    if (!form.address1.trim()) e.address1 = 'Required'
+    if (!form.city.trim()) e.city = 'Required'
+    if (!form.state.trim()) e.state = 'Required'
+    if (!form.postalCode.trim()) e.postalCode = 'Required'
+    if (!form.phone.trim()) e.phone = 'Required'
+    setErrors(e)
+    return !Object.keys(e).length
   }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!validate()) return
     createOrder.mutate({
-      shippingAddress: {
-        fullName: formData.fullName,
-        address1: formData.address1,
-        address2: formData.address2 || undefined,
-        city: formData.city,
-        state: formData.state,
-        postalCode: formData.postalCode,
-        country: formData.country,
-        phone: formData.phone,
-      },
-      email: formData.email,
-      notes: formData.notes || undefined,
+      shippingAddress: { fullName: form.fullName, address1: form.address1, address2: form.address2 || undefined, city: form.city, state: form.state, postalCode: form.postalCode, country: form.country, phone: form.phone },
+      email: form.email,
+      notes: form.notes || undefined,
     })
   }
 
-  const handleChange = (field: string, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }))
-    if (errors[field]) {
-      setErrors(prev => { const n = { ...prev }; delete n[field]; return n })
-    }
-  }
+  const change = (f: string, v: string) => { setForm(p => ({ ...p, [f]: v })); if (errors[f]) setErrors(p => { const n = { ...p }; delete n[f]; return n }) }
 
-  if (items.length === 0) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="text-center">
-          <h2 className="font-display font-semibold text-[#0B1426] text-xl mb-2">Your cart is empty</h2>
-          <button onClick={() => navigate('/shop')} className="mt-4 text-[#D4AF37] hover:underline">
-            Start Shopping
-          </button>
-        </div>
-      </div>
-    )
-  }
+  if (items.length === 0) return <div className="min-h-[60vh] flex items-center justify-center"><div className="text-center"><h2 className="text-lg font-semibold">Cart is empty</h2><button onClick={() => navigate('/shop')} className="mt-3 text-sm text-[#6B7280]">Shop</button></div></div>
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button
-          onClick={() => navigate('/cart')}
-          className="flex items-center gap-2 text-[#94A3B8] hover:text-[#0B1426] transition-colors text-sm mb-6"
-        >
-          <ArrowLeft className="w-4 h-4" /> Back to Cart
-        </button>
-
-        <div className="grid lg:grid-cols-[1fr_400px] gap-12">
-          {/* Left: Form */}
+      <div className="max-w-[1100px] mx-auto px-4 py-8">
+        <button onClick={() => navigate('/cart')} className="flex items-center gap-2 text-xs text-[#6B7280] hover:text-[#1E293B] mb-6"><ArrowLeft className="w-3 h-3" /> Back to Cart</button>
+        <div className="grid lg:grid-cols-[1fr_360px] gap-12">
           <div>
-            <h1 className="font-display font-semibold text-[#0B1426] text-2xl mb-6">Checkout</h1>
-
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Contact */}
-              <div className="bg-[#F1F5F9] rounded-xl p-6">
-                <h3 className="font-body font-semibold text-[#0B1426] text-sm mb-4 flex items-center gap-2">
-                  <CreditCard className="w-4 h-4 text-[#D4AF37]" /> Contact Information
-                </h3>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs text-[#94A3B8] mb-1">Email *</label>
-                    <input
-                      type="email"
-                      value={formData.email}
-                      onChange={e => handleChange('email', e.target.value)}
-                      className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.email ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      placeholder="you@example.com"
-                    />
-                    {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email}</p>}
+            <h1 className="font-display font-semibold text-[#1E293B] text-xl mb-6">Checkout</h1>
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="border border-[#E5E7EB] rounded-xl p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#1E293B] mb-4 flex items-center gap-2"><CreditCard className="w-3.5 h-3.5" /> Contact</h3>
+                <div className="grid sm:grid-cols-2 gap-3">
+                  <div><input type="email" value={form.email} onChange={e => change('email', e.target.value)} placeholder="Email" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.email ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
+                  <div><input type="text" value={form.fullName} onChange={e => change('fullName', e.target.value)} placeholder="Full Name" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.fullName ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
+                </div>
+              </div>
+              <div className="border border-[#E5E7EB] rounded-xl p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#1E293B] mb-4 flex items-center gap-2"><Truck className="w-3.5 h-3.5" /> Shipping</h3>
+                <div className="space-y-3">
+                  <div><input type="text" value={form.address1} onChange={e => change('address1', e.target.value)} placeholder="Address" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.address1 ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
+                  <div><input type="text" value={form.address2} onChange={e => change('address2', e.target.value)} placeholder="Apt, Suite (optional)" className="w-full border border-[#E5E7EB] rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B]" /></div>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div><input type="text" value={form.city} onChange={e => change('city', e.target.value)} placeholder="City" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.city ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
+                    <div><input type="text" value={form.state} onChange={e => change('state', e.target.value)} placeholder="State" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.state ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
+                    <div><input type="text" value={form.postalCode} onChange={e => change('postalCode', e.target.value)} placeholder="ZIP" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.postalCode ? 'border-red-400' : 'border-[#E5E7EB]'}`} /></div>
                   </div>
-                  <div>
-                    <label className="block text-xs text-[#94A3B8] mb-1">Full Name *</label>
-                    <input
-                      type="text"
-                      value={formData.fullName}
-                      onChange={e => handleChange('fullName', e.target.value)}
-                      className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.fullName ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      placeholder="John Doe"
-                    />
-                    {errors.fullName && <p className="text-red-500 text-xs mt-1">{errors.fullName}</p>}
+                  <div className="grid grid-cols-2 gap-3">
+                    <select value={form.country} onChange={e => change('country', e.target.value)} className="w-full border border-[#E5E7EB] rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B]">
+                      <option value="US">United States</option><option value="UK">United Kingdom</option><option value="CA">Canada</option><option value="AU">Australia</option>
+                    </select>
+                    <input type="tel" value={form.phone} onChange={e => change('phone', e.target.value)} placeholder="Phone" className={`w-full border rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] ${errors.phone ? 'border-red-400' : 'border-[#E5E7EB]'}`} />
                   </div>
                 </div>
               </div>
-
-              {/* Shipping */}
-              <div className="bg-[#F1F5F9] rounded-xl p-6">
-                <h3 className="font-body font-semibold text-[#0B1426] text-sm mb-4 flex items-center gap-2">
-                  <Truck className="w-4 h-4 text-[#D4AF37]" /> Shipping Address
-                </h3>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs text-[#94A3B8] mb-1">Address Line 1 *</label>
-                    <input
-                      type="text"
-                      value={formData.address1}
-                      onChange={e => handleChange('address1', e.target.value)}
-                      className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.address1 ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      placeholder="123 Main St"
-                    />
-                    {errors.address1 && <p className="text-red-500 text-xs mt-1">{errors.address1}</p>}
-                  </div>
-                  <div>
-                    <label className="block text-xs text-[#94A3B8] mb-1">Address Line 2</label>
-                    <input
-                      type="text"
-                      value={formData.address2}
-                      onChange={e => handleChange('address2', e.target.value)}
-                      className="w-full bg-white border border-[#CBD5E1] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors"
-                      placeholder="Apt, Suite, etc. (optional)"
-                    />
-                  </div>
-                  <div className="grid sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block text-xs text-[#94A3B8] mb-1">City *</label>
-                      <input
-                        type="text"
-                        value={formData.city}
-                        onChange={e => handleChange('city', e.target.value)}
-                        className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.city ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      />
-                      {errors.city && <p className="text-red-500 text-xs mt-1">{errors.city}</p>}
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#94A3B8] mb-1">State/Province *</label>
-                      <input
-                        type="text"
-                        value={formData.state}
-                        onChange={e => handleChange('state', e.target.value)}
-                        className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.state ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      />
-                      {errors.state && <p className="text-red-500 text-xs mt-1">{errors.state}</p>}
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#94A3B8] mb-1">Postal Code *</label>
-                      <input
-                        type="text"
-                        value={formData.postalCode}
-                        onChange={e => handleChange('postalCode', e.target.value)}
-                        className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.postalCode ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                      />
-                      {errors.postalCode && <p className="text-red-500 text-xs mt-1">{errors.postalCode}</p>}
-                    </div>
-                  </div>
-                  <div className="grid sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs text-[#94A3B8] mb-1">Country</label>
-                      <select
-                        value={formData.country}
-                        onChange={e => handleChange('country', e.target.value)}
-                        className="w-full bg-white border border-[#CBD5E1] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors"
-                      >
-                        <option value="US">United States</option>
-                        <option value="UK">United Kingdom</option>
-                        <option value="CA">Canada</option>
-                        <option value="AU">Australia</option>
-                        <option value="DE">Germany</option>
-                        <option value="FR">France</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#94A3B8] mb-1">Phone *</label>
-                      <input
-                        type="tel"
-                        value={formData.phone}
-                        onChange={e => handleChange('phone', e.target.value)}
-                        className={`w-full bg-white border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors ${errors.phone ? 'border-red-400' : 'border-[#CBD5E1]'}`}
-                        placeholder="+1 234 567 8900"
-                      />
-                      {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
-                    </div>
-                  </div>
-                </div>
+              <div className="border border-[#E5E7EB] rounded-xl p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#1E293B] mb-3">Notes (optional)</h3>
+                <textarea value={form.notes} onChange={e => change('notes', e.target.value)} className="w-full border border-[#E5E7EB] rounded-lg px-3 py-2.5 text-xs focus:outline-none focus:border-[#1E293B] resize-none h-16" placeholder="Special requests..." />
               </div>
-
-              {/* Notes */}
-              <div className="bg-[#F1F5F9] rounded-xl p-6">
-                <h3 className="font-body font-semibold text-[#0B1426] text-sm mb-4">Order Notes (optional)</h3>
-                <textarea
-                  value={formData.notes}
-                  onChange={e => handleChange('notes', e.target.value)}
-                  className="w-full bg-white border border-[#CBD5E1] rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:border-[#D4AF37] transition-colors resize-none h-20"
-                  placeholder="Any special requests..."
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={createOrder.isPending}
-                className="w-full flex items-center justify-center gap-2 bg-[#D4AF37] text-[#0B1426] font-body font-semibold text-sm uppercase tracking-wider py-4 rounded-lg hover:bg-[#E5C158] transition-colors disabled:opacity-50"
-              >
+              <button type="submit" disabled={createOrder.isPending} className="w-full bg-[#1E293B] text-white font-medium text-xs uppercase tracking-wider py-3.5 rounded-full hover:bg-[#334155] transition-colors disabled:opacity-50">
                 {createOrder.isPending ? 'Processing...' : 'Place Order'}
               </button>
             </form>
           </div>
-
-          {/* Right: Order Summary */}
-          <div className="lg:sticky lg:top-[120px] lg:self-start">
-            <div className="bg-[#F1F5F9] rounded-xl p-6">
-              <h3 className="font-body font-semibold text-[#0B1426] mb-4">Order Summary</h3>
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            <div className="border border-[#E5E7EB] rounded-xl p-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-[#1E293B] mb-4">Order Summary</h3>
               <div className="space-y-3 mb-4">
-                {items.map((item) => (
+                {items.map(item => (
                   <div key={item.id} className="flex gap-3">
-                    <div className="w-14 h-14 rounded-lg bg-white overflow-hidden shrink-0">
-                      <img
-                        src={item.product?.image || '/images/hero-watch.png'}
-                        alt={item.product?.name ?? ''}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-[#0B1426] truncate">{item.product?.name}</p>
-                      <p className="text-xs text-[#94A3B8]">Qty: {item.quantity ?? 1}</p>
-                      <p className="text-sm font-semibold text-[#0B1426]">
-                        ${(Number(item.unitPrice) * (item.quantity ?? 1)).toFixed(2)}
-                      </p>
-                    </div>
+                    <div className="w-12 h-12 rounded bg-[#F9FAFB] overflow-hidden shrink-0"><img src={item.product?.image || ''} alt="" className="w-full h-full object-cover" /></div>
+                    <div className="flex-1 min-w-0"><p className="text-xs text-[#1E293B] truncate">{item.product?.name}</p><p className="text-[9px] text-[#9CA3AF]">Qty: {item.quantity}</p></div>
+                    <p className="text-xs font-medium text-[#1E293B]">${(Number(item.unitPrice) * (item.quantity ?? 1)).toFixed(2)}</p>
                   </div>
                 ))}
               </div>
-              <div className="border-t border-[#CBD5E1]/50 pt-4 space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-[#94A3B8]">Subtotal</span>
-                  <span className="text-[#0B1426] font-medium">${subtotal.toFixed(2)} USD</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-[#94A3B8]">Shipping</span>
-                  <span className="text-[#0B1426] font-medium">{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)} USD`}</span>
-                </div>
-                <div className="border-t border-[#CBD5E1]/50 pt-2 flex justify-between">
-                  <span className="font-body font-semibold text-[#0B1426]">Total</span>
-                  <span className="font-body font-bold text-lg text-[#0B1426]">${total.toFixed(2)} USD</span>
-                </div>
+              <div className="border-t border-[#E5E7EB] pt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between"><span className="text-[#6B7280]">Subtotal</span><span className="font-medium text-[#1E293B]">${subtotal.toFixed(2)} USD</span></div>
+                <div className="flex justify-between"><span className="text-[#6B7280]">Shipping</span><span className="font-medium text-[#1E293B]">{shipping === 0 ? 'Free' : `$${shipping.toFixed(2)}`}</span></div>
+                <div className="border-t border-[#E5E7EB] pt-2 flex justify-between"><span className="font-semibold text-[#1E293B]">Total</span><span className="font-bold text-sm text-[#1E293B]">${total.toFixed(2)} USD</span></div>
               </div>
             </div>
           </div>

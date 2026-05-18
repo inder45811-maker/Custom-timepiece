@@ -1,220 +1,175 @@
 import { useState, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { trpc } from '@/providers/trpc'
-import { Star, SlidersHorizontal, X } from 'lucide-react'
+import { Star, ChevronDown } from 'lucide-react'
 
 export default function Shop() {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
-  const [sortBy, setSortBy] = useState<'newest' | 'price_asc' | 'price_desc' | 'rating'>('newest')
-  const categoryFilter = searchParams.get('category') ?? undefined
-  const bestsellerFilter = searchParams.get('bestseller') === 'true' ? true : undefined
+  const [sortBy, setSortBy] = useState<'alphabetically' | 'best_selling' | 'price_asc' | 'price_desc' | 'date_asc' | 'date_desc'>('alphabetically')
+  const [availabilityOpen, setAvailabilityOpen] = useState(false)
+  const [sortOpen, setSortOpen] = useState(false)
 
   const { data: productsData, isLoading } = trpc.product.list.useQuery({
-    categoryId: undefined,
-    isBestseller: bestsellerFilter,
-    sortBy,
+    sortBy: sortBy === 'price_asc' ? 'price_asc' : sortBy === 'price_desc' ? 'price_desc' : sortBy === 'best_selling' ? 'rating' : 'newest',
     page: 1,
-    limit: 24,
+    limit: 48,
   })
-
-  const { data: categories } = trpc.category.list.useQuery()
   const utils = trpc.useUtils()
   const addToCart = trpc.cart.add.useMutation({
-    onSuccess: () => {
-      utils.cart.getCount.invalidate()
-      utils.cart.get.invalidate()
-    },
+    onSuccess: () => { utils.cart.getCount.invalidate(); utils.cart.get.invalidate() },
   })
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [sortBy])
+  useEffect(() => { window.scrollTo(0, 0) }, [sortBy])
 
   const products = productsData?.products ?? []
 
-  const handleCategoryClick = (slug: string) => {
-    setSearchParams({ category: slug })
-    setMobileFiltersOpen(false)
-  }
-
-  const handleClearFilters = () => {
-    setSearchParams({})
-    setMobileFiltersOpen(false)
-  }
-
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <div className="bg-[#0B1426] py-12">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="font-display font-semibold text-white" style={{ fontSize: 'clamp(28px, 4vw, 48px)' }}>
-            {bestsellerFilter ? 'Best Sellers' : categoryFilter ? categories?.find(c => c.slug === categoryFilter)?.name ?? 'Shop' : 'All Watches'}
-          </h1>
-          <p className="mt-2 text-[#94A3B8] font-body">
-            {productsData?.totalCount ?? 0} products
-          </p>
+      {/* Filters Bar */}
+      <div className="border-b border-[#E5E7EB]">
+        <div className="max-w-[1400px] mx-auto px-4 flex items-center justify-between py-4">
+          <div className="flex items-center gap-4">
+            {/* Availability Filter */}
+            <div className="relative">
+              <button
+                onClick={() => setAvailabilityOpen(!availabilityOpen)}
+                className="flex items-center gap-1.5 text-xs font-body text-[#1E293B] hover:text-black"
+              >
+                Availability <ChevronDown className="w-3 h-3" />
+              </button>
+              {availabilityOpen && (
+                <div className="absolute top-full left-0 mt-1 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2 w-44 z-10">
+                  <button className="block w-full text-left px-4 py-1.5 text-xs text-[#6B7280] hover:text-[#1E293B] hover:bg-[#F9FAFB]">Clear</button>
+                  <label className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#1E293B] cursor-pointer hover:bg-[#F9FAFB]">
+                    <input type="checkbox" className="rounded border-[#CBD5E1]" /> In stock
+                  </label>
+                  <label className="flex items-center gap-2 px-4 py-1.5 text-xs text-[#1E293B] cursor-pointer hover:bg-[#F9FAFB]">
+                    <input type="checkbox" className="rounded border-[#CBD5E1]" /> Out of stock
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <span className="text-xs text-[#6B7280] font-body">{productsData?.totalCount ?? 0} items</span>
+            {/* Sort */}
+            <div className="relative">
+              <button
+                onClick={() => setSortOpen(!sortOpen)}
+                className="flex items-center gap-1.5 text-xs font-body text-[#1E293B] hover:text-black"
+              >
+                Sort <ChevronDown className="w-3 h-3" />
+              </button>
+              {sortOpen && (
+                <div className="absolute top-full right-0 mt-1 bg-white border border-[#E5E7EB] rounded-lg shadow-lg py-2 w-48 z-10">
+                  {[
+                    { value: 'alphabetically' as const, label: 'Alphabetically, A-Z' },
+                    { value: 'best_selling' as const, label: 'Best selling' },
+                    { value: 'price_asc' as const, label: 'Price, low to high' },
+                    { value: 'price_desc' as const, label: 'Price, high to low' },
+                    { value: 'date_desc' as const, label: 'Date, new to old' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.value}
+                      onClick={() => { setSortBy(opt.value); setSortOpen(false) }}
+                      className={`block w-full text-left px-4 py-1.5 text-xs transition-colors ${sortBy === opt.value ? 'text-[#1E293B] font-medium bg-[#F9FAFB]' : 'text-[#6B7280] hover:text-[#1E293B] hover:bg-[#F9FAFB]'}`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex gap-8">
-          {/* Sidebar Filters */}
-          <aside className="hidden lg:block w-[260px] shrink-0">
-            <div className="sticky top-[120px]">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="font-body font-semibold text-[#0B1426] text-sm uppercase tracking-wider">Filters</h3>
-                {categoryFilter && (
-                  <button onClick={handleClearFilters} className="text-xs text-[#D4AF37] hover:underline">
-                    Clear all
-                  </button>
-                )}
+      {/* Product Grid */}
+      <div className="max-w-[1400px] mx-auto px-4 py-8">
+        {isLoading ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+            {[...Array(10)].map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-square bg-[#F3F4F6] rounded-lg" />
+                <div className="mt-2 h-3 bg-[#F3F4F6] rounded w-3/4" />
+                <div className="mt-1 h-3 bg-[#F3F4F6] rounded w-1/2" />
               </div>
-
-              {/* Categories */}
-              <div className="mb-6">
-                <h4 className="text-xs font-body font-semibold text-[#94A3B8] uppercase tracking-wider mb-3">Collections</h4>
-                <div className="space-y-1">
-                  <button
-                    onClick={handleClearFilters}
-                    className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${!categoryFilter ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-medium' : 'text-[#1E293B] hover:bg-[#F1F5F9]'}`}
-                  >
-                    All Watches
-                  </button>
-                  {categories?.map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => handleCategoryClick(cat.slug)}
-                      className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${categoryFilter === cat.slug ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-medium' : 'text-[#1E293B] hover:bg-[#F1F5F9]'}`}
-                    >
-                      {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sort */}
-              <div>
-                <h4 className="text-xs font-body font-semibold text-[#94A3B8] uppercase tracking-wider mb-3">Sort By</h4>
-                <div className="space-y-1">
-                  {[
-                    { value: 'newest' as const, label: 'Newest' },
-                    { value: 'price_asc' as const, label: 'Price: Low to High' },
-                    { value: 'price_desc' as const, label: 'Price: High to Low' },
-                    { value: 'rating' as const, label: 'Best Rated' },
-                  ].map((option) => (
-                    <button
-                      key={option.value}
-                      onClick={() => setSortBy(option.value)}
-                      className={`block w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${sortBy === option.value ? 'bg-[#D4AF37]/10 text-[#D4AF37] font-medium' : 'text-[#1E293B] hover:bg-[#F1F5F9]'}`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </aside>
-
-          {/* Mobile Filter Toggle */}
-          <div className="lg:hidden mb-4 w-full">
-            <button
-              onClick={() => setMobileFiltersOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 border border-[#CBD5E1] rounded-lg text-sm font-medium text-[#0B1426]"
-            >
-              <SlidersHorizontal className="w-4 h-4" /> Filters
-            </button>
+            ))}
           </div>
-
-          {/* Mobile Filters Sheet */}
-          {mobileFiltersOpen && (
-            <div className="fixed inset-0 z-50 lg:hidden">
-              <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFiltersOpen(false)} />
-              <div className="absolute right-0 top-0 bottom-0 w-[300px] bg-white p-6 overflow-y-auto">
-                <div className="flex items-center justify-between mb-6">
-                  <h3 className="font-body font-semibold text-[#0B1426]">Filters</h3>
-                  <button onClick={() => setMobileFiltersOpen(false)}>
-                    <X className="w-5 h-5 text-[#94A3B8]" />
-                  </button>
-                </div>
-                <div className="space-y-1">
-                  <button onClick={handleClearFilters} className={`block w-full text-left px-3 py-2 rounded-lg text-sm ${!categoryFilter ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'text-[#1E293B]'}`}>
-                    All Watches
-                  </button>
-                  {categories?.map((cat) => (
-                    <button key={cat.id} onClick={() => handleCategoryClick(cat.slug)} className={`block w-full text-left px-3 py-2 rounded-lg text-sm ${categoryFilter === cat.slug ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'text-[#1E293B]'}`}>
-                      {cat.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Product Grid */}
-          <div className="flex-1">
-            {isLoading ? (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {[...Array(6)].map((_, i) => (
-                  <div key={i} className="animate-pulse">
-                    <div className="aspect-square bg-[#F1F5F9] rounded-xl" />
-                    <div className="mt-3 h-4 bg-[#F1F5F9] rounded w-3/4" />
-                    <div className="mt-2 h-3 bg-[#F1F5F9] rounded w-1/2" />
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-6">
-                {products.map((product) => (
-                  <div key={product.id} className="group">
-                    <Link to={`/product/${product.slug}`} className="block">
-                      <div className="relative aspect-square rounded-xl overflow-hidden bg-[#F1F5F9]">
-                        <img
-                          src={product.image || '/images/hero-watch.png'}
-                          alt={product.name}
-                          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                        {!product.inStock && (
-                          <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-                            <span className="bg-red-500 text-white text-xs font-semibold px-3 py-1 rounded-full">Sold Out</span>
-                          </div>
-                        )}
-                      </div>
-                    </Link>
-                    <div className="mt-4">
-                      <Link to={`/product/${product.slug}`}>
-                        <h3 className="font-body font-semibold text-[#0B1426] text-sm group-hover:text-[#D4AF37] transition-colors">
-                          {product.name}
-                        </h3>
-                      </Link>
-                      <div className="flex items-center gap-1 mt-1">
-                        {[...Array(5)].map((_, i) => (
-                          <Star key={i} className={`w-3 h-3 ${i < Math.round(Number(product.rating)) ? 'text-[#D4AF37] fill-[#D4AF37]' : 'text-[#CBD5E1]'}`} />
-                        ))}
-                        <span className="text-xs text-[#94A3B8] ml-1">({product.reviewCount})</span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-2">
-                        <span className="font-body font-bold text-[#0B1426]">${Number(product.basePrice).toFixed(2)} USD</span>
-                        {product.salePrice && (
-                          <span className="text-sm text-[#94A3B8] line-through">${Number(product.salePrice).toFixed(2)} USD</span>
-                        )}
-                      </div>
-                      {product.inStock && (
-                        <button
-                          onClick={() => addToCart.mutate({ productId: product.id, configuration: {}, quantity: 1 })}
-                          disabled={addToCart.isPending}
-                          className="mt-3 w-full bg-[#0B1426] text-white font-body font-medium text-xs uppercase tracking-wider py-2.5 rounded-lg hover:bg-[#162544] transition-colors disabled:opacity-50"
-                        >
-                          {addToCart.isPending ? 'Adding...' : 'Add to Cart'}
-                        </button>
-                      )}
+        ) : (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
+            {products.map((product) => (
+              <div key={product.id} className="group">
+                <Link to={`/product/${product.slug}`} className="block relative">
+                  <div className="aspect-square rounded-lg overflow-hidden bg-[#F9FAFB] relative">
+                    <img
+                      src={product.image || '/images/hero-watch.png'}
+                      alt={product.name}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    {/* Slideshow rotation arrows */}
+                    <div className="absolute inset-0 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity">
+                      <svg className="absolute top-3 left-3 w-5 h-5 text-[#1E293B]/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M9 14L4 9l5-5" />
+                        <path d="M20 20v-7a4 4 0 00-4-4H4" />
+                      </svg>
+                      <svg className="absolute top-3 right-3 w-5 h-5 text-[#1E293B]/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M15 14l5-5-5-5" />
+                        <path d="M4 20v-7a4 4 0 014-4h12" />
+                      </svg>
+                      <svg className="absolute bottom-3 left-3 w-5 h-5 text-[#1E293B]/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M9 18l-5-5 5-5" />
+                        <path d="M20 12H8" />
+                      </svg>
+                      <svg className="absolute bottom-3 right-3 w-5 h-5 text-[#1E293B]/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                        <path d="M15 18l5-5-5-5" />
+                        <path d="M4 12h12" />
+                      </svg>
                     </div>
+                    {/* Sold out badge */}
+                    {!product.inStock && (
+                      <div className="absolute top-3 left-3">
+                        <span className="bg-[#1E293B] text-white text-[9px] font-medium uppercase tracking-wider px-2 py-1 rounded-sm">Sold out</span>
+                      </div>
+                    )}
                   </div>
-                ))}
+                </Link>
+                <div className="mt-3">
+                  <Link to={`/product/${product.slug}`}>
+                    <h3 className="font-body font-medium text-[#1E293B] text-xs leading-snug group-hover:underline">{product.name}</h3>
+                  </Link>
+                  {/* Star rating */}
+                  <div className="flex items-center gap-0.5 mt-1">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className={`w-2.5 h-2.5 ${i < Math.round(Number(product.rating)) ? 'text-[#1E293B] fill-[#1E293B]' : 'text-[#E5E7EB]'}`} />
+                    ))}
+                    <span className="text-[9px] text-[#9CA3AF] ml-0.5">({product.reviewCount})</span>
+                  </div>
+                  {/* Price */}
+                  <div className="mt-1">
+                    {product.salePrice ? (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-xs font-body text-[#1E293B]">${Number(product.basePrice).toFixed(2)} USD</span>
+                        <span className="text-[10px] text-[#9CA3AF] line-through">${Number(product.salePrice).toFixed(2)} USD</span>
+                      </div>
+                    ) : (
+                      <span className="text-xs font-body text-[#1E293B]">${Number(product.basePrice).toFixed(2)} USD</span>
+                    )}
+                  </div>
+                  {/* Add to cart on hover */}
+                  {product.inStock && (
+                    <button
+                      onClick={() => addToCart.mutate({ productId: product.id, configuration: {}, quantity: 1 })}
+                      disabled={addToCart.isPending}
+                      className="mt-2 w-full bg-[#1E293B] text-white font-body font-medium text-[9px] uppercase tracking-wider py-2 rounded-full hover:bg-[#334155] transition-all opacity-0 group-hover:opacity-100"
+                    >
+                      {addToCart.isPending ? 'Adding...' : 'Add to cart'}
+                    </button>
+                  )}
+                </div>
               </div>
-            )}
+            ))}
           </div>
-        </div>
+        )}
       </div>
     </div>
   )

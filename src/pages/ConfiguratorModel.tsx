@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
-import { useParams, useNavigate } from 'react-router'
+import { useParams, useNavigate, Link } from 'react-router'
 import { trpc } from '@/providers/trpc'
-import { ChevronDown, ChevronUp, ShoppingBag, ArrowLeft, Check } from 'lucide-react'
 
 export default function ConfiguratorModel() {
   const { slug } = useParams<{ slug: string }>()
@@ -10,9 +9,7 @@ export default function ConfiguratorModel() {
     { slug: slug ?? '' },
     { enabled: !!slug }
   )
-
   const [configuration, setConfiguration] = useState<Record<string, string>>({})
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
 
   const { data: priceData } = trpc.configurator.calculatePrice.useQuery(
     { productId: model?.id ?? 0, configuration },
@@ -28,57 +25,42 @@ export default function ConfiguratorModel() {
     },
   })
 
-  // Initialize with defaults
+  // Initialize defaults
   useEffect(() => {
     if (model?.optionGroups) {
       const defaults: Record<string, string> = {}
-      const open: Record<string, boolean> = {}
-      Object.entries(model.optionGroups).forEach(([group, options], i) => {
-        if (options[0]) {
-          defaults[group] = options[0].optionValue
-        }
-        open[group] = i === 0
+      Object.entries(model.optionGroups).forEach(([group, options]) => {
+        if (options[0]) defaults[group] = options[0].optionValue
       })
       setConfiguration(defaults)
-      setOpenGroups(open)
     }
   }, [model])
 
   const totalPrice = priceData?.totalPrice ?? Number(model?.basePrice ?? 0)
 
-  const handleSelectOption = (group: string, value: string) => {
+  const handleSelect = (group: string, value: string) => {
     setConfiguration(prev => ({ ...prev, [group]: value }))
-  }
-
-  const toggleGroup = (group: string) => {
-    setOpenGroups(prev => ({ ...prev, [group]: !prev[group] }))
   }
 
   const handleAddToCart = () => {
     if (!model) return
-    addToCart.mutate({
-      productId: model.id,
-      configuration,
-      quantity: 1,
-    })
+    addToCart.mutate({ productId: model.id, configuration, quantity: 1 })
   }
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="w-10 h-10 border-2 border-[#1E293B] border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
 
   if (!model) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="text-center">
-          <h2 className="text-xl font-display font-semibold text-[#0B1426]">Model not found</h2>
-          <button onClick={() => navigate('/configurator')} className="mt-4 text-[#D4AF37] hover:underline">
-            Back to Configurator
-          </button>
+          <h2 className="text-lg font-display font-semibold text-[#1E293B]">Model not found</h2>
+          <Link to="/configurator" className="mt-3 text-sm text-[#6B7280] hover:underline inline-block">Back to Configurator</Link>
         </div>
       </div>
     )
@@ -91,130 +73,129 @@ export default function ConfiguratorModel() {
     optionLabel: string
     priceModifier: string
     colorCode: string | null
-    sortOrder: number
   }>>
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <div className="bg-[#0B1426] py-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          <button
-            onClick={() => navigate('/configurator')}
-            className="flex items-center gap-2 text-[#94A3B8] hover:text-white transition-colors text-sm mb-4"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to Models
-          </button>
-          <h1 className="font-display font-semibold text-white" style={{ fontSize: 'clamp(24px, 3.5vw, 40px)' }}>
-            {model.name}
-          </h1>
-        </div>
-      </div>
+      <div className="max-w-[1400px] mx-auto px-4 py-8">
+        <div className="grid lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px] gap-8">
+          {/* Left: Options */}
+          <div className="space-y-6 overflow-y-auto max-h-[calc(100vh-140px)] pr-2">
+            {Object.entries(optionGroups).map(([groupName, options]) => {
+              const selected = options.find(o => o.optionValue === configuration[groupName])
+              return (
+                <div key={groupName}>
+                  {/* Group Header */}
+                  <div className="flex items-center justify-between mb-3 border-b border-[#E5E7EB] pb-2">
+                    <h3 className="font-body font-semibold text-[#1E293B] text-xs uppercase tracking-[0.1em]">{groupName}</h3>
+                    <span className="text-xs text-[#6B7280] font-body">{selected?.optionLabel}</span>
+                  </div>
+                  {/* Swatch Grid */}
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    {options.map((option) => (
+                      <button
+                        key={option.id}
+                        onClick={() => handleSelect(groupName, option.optionValue)}
+                        className={`relative aspect-square rounded-lg border-2 overflow-hidden transition-all duration-200 ${
+                          configuration[groupName] === option.optionValue
+                            ? 'border-[#1E293B] ring-2 ring-[#1E293B]/10'
+                            : 'border-[#E5E7EB] hover:border-[#CBD5E1]'
+                        }`}
+                        title={option.optionLabel}
+                      >
+                        {/* Visual swatch */}
+                        <div className="absolute inset-1 rounded flex items-center justify-center"
+                          style={{
+                            background: option.colorCode
+                              ? `linear-gradient(135deg, ${option.colorCode}dd, ${option.colorCode})`
+                              : 'linear-gradient(135deg, #F3F4F6, #E5E7EB)',
+                          }}
+                        >
+                          {!option.colorCode && (
+                            <span className="text-[8px] text-[#6B7280] font-medium text-center px-1 leading-tight">
+                              {option.optionLabel}
+                            </span>
+                          )}
+                        </div>
+                        {/* Selected indicator */}
+                        {configuration[groupName] === option.optionValue && (
+                          <div className="absolute top-0.5 left-0.5 w-3 h-3 bg-[#1E293B] rounded-full flex items-center justify-center">
+                            <svg className="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                          </div>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )
+            })}
+            <p className="text-[10px] text-[#94A3B8] pt-4">Powered by kickflip</p>
+          </div>
 
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid lg:grid-cols-2 gap-12">
-          {/* Left: Preview */}
-          <div className="lg:sticky lg:top-[120px] lg:self-start">
-            <div className="bg-[#F1F5F9] rounded-2xl p-8 flex items-center justify-center aspect-square">
+          {/* Right: Preview */}
+          <div className="lg:sticky lg:top-24 lg:self-start">
+            {/* Price */}
+            <div className="flex items-center justify-between mb-4">
+              <span className="text-xl font-body font-medium text-[#1E293B]">
+                ${totalPrice.toFixed(2)} USD
+              </span>
+              <div className="flex gap-2">
+                <button className="w-8 h-8 flex items-center justify-center text-[#6B7280] hover:text-[#1E293B]">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" />
+                  </svg>
+                </button>
+                <button className="w-8 h-8 flex items-center justify-center text-[#6B7280] hover:text-[#1E293B]">
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path d="M8 7a4 4 0 118 0 4 4 0 01-8 0zm8 0v2m0 4H8m8 0v2m0 4H8" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            {/* Watch Preview */}
+            <div className="bg-[#F9FAFB] rounded-xl p-8 flex items-center justify-center aspect-[3/4] max-h-[500px]">
               <img
                 src={model.image || '/images/hero-watch.png'}
                 alt={model.name}
                 className="max-w-full max-h-full object-contain"
-                style={{ filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.15))' }}
+                style={{ filter: 'drop-shadow(0 12px 30px rgba(0,0,0,0.1))' }}
               />
             </div>
-            {/* Configuration summary */}
-            <div className="mt-6 p-4 bg-[#F1F5F9] rounded-xl">
-              <h4 className="font-body font-semibold text-[#0B1426] text-sm mb-2">Your Configuration</h4>
-              <div className="space-y-1">
-                {Object.entries(configuration).map(([group, value]) => {
-                  const option = optionGroups[group]?.find(o => o.optionValue === value)
-                  return (
-                    <div key={group} className="flex justify-between text-xs">
-                      <span className="text-[#94A3B8]">{group}</span>
-                      <span className="text-[#0B1426] font-medium">{option?.optionLabel ?? value}</span>
-                    </div>
-                  )
-                })}
+
+            {/* Dots */}
+            <div className="flex items-center justify-center gap-1.5 mt-4">
+              <span className="w-2 h-2 rounded-full bg-[#1E293B]" />
+              <span className="w-2 h-2 rounded-full bg-[#CBD5E1]" />
+            </div>
+
+            {/* Add to Cart */}
+            <button
+              onClick={handleAddToCart}
+              disabled={addToCart.isPending || !model.inStock}
+              className="mt-6 w-full bg-[#1E293B] text-white font-body font-medium text-xs uppercase tracking-wider py-4 rounded-full hover:bg-[#334155] transition-colors disabled:opacity-50"
+            >
+              {addToCart.isPending ? 'Adding...' : 'Add to cart'}
+            </button>
+
+            {/* Trust badges */}
+            <div className="grid grid-cols-2 gap-4 mt-8 text-center">
+              <div>
+                <span className="text-xl">🇬🇧</span>
+                <p className="text-[10px] font-body font-semibold uppercase tracking-wider text-[#1E293B] mt-1">Based in the UK</p>
+                <p className="text-[9px] text-[#6B7280]">From an independent London workshop</p>
+              </div>
+              <div>
+                <svg className="w-6 h-6 mx-auto text-[#60A5FA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
+                </svg>
+                <p className="text-[10px] font-body font-semibold uppercase tracking-wider text-[#1E293B] mt-1">Premium Quality</p>
+                <p className="text-[9px] text-[#6B7280]">904L Stainless Steel / Sapphire Crystal</p>
               </div>
             </div>
           </div>
-
-          {/* Right: Options */}
-          <div className="space-y-4">
-            {Object.entries(optionGroups).map(([groupName, options]) => (
-              <div key={groupName} className="border border-[#CBD5E1]/50 rounded-xl overflow-hidden">
-                <button
-                  onClick={() => toggleGroup(groupName)}
-                  className="w-full flex items-center justify-between p-4 hover:bg-[#F1F5F9]/50 transition-colors"
-                >
-                  <div className="text-left">
-                    <span className="font-body font-semibold text-[#0B1426] text-sm">{groupName}</span>
-                    <span className="text-[#94A3B8] text-xs ml-2">
-                      {optionGroups[groupName]?.find(o => o.optionValue === configuration[groupName])?.optionLabel}
-                    </span>
-                  </div>
-                  {openGroups[groupName] ? (
-                    <ChevronUp className="w-4 h-4 text-[#94A3B8]" />
-                  ) : (
-                    <ChevronDown className="w-4 h-4 text-[#94A3B8]" />
-                  )}
-                </button>
-                {openGroups[groupName] && (
-                  <div className="p-4 pt-0 border-t border-[#CBD5E1]/30">
-                    <div className="grid grid-cols-2 gap-2 mt-3">
-                      {options.map((option) => (
-                        <button
-                          key={option.id}
-                          onClick={() => handleSelectOption(groupName, option.optionValue)}
-                          className={`flex items-center gap-2 px-3 py-2.5 rounded-lg border text-left transition-all duration-200 text-sm ${
-                            configuration[groupName] === option.optionValue
-                              ? 'border-[#D4AF37] bg-[#D4AF37]/5'
-                              : 'border-[#CBD5E1]/60 hover:border-[#94A3B8]'
-                          }`}
-                        >
-                          {option.colorCode && (
-                            <span
-                              className="w-4 h-4 rounded-full border border-[#CBD5E1]/50 shrink-0"
-                              style={{ backgroundColor: option.colorCode }}
-                            />
-                          )}
-                          <span className="text-[#0B1426] font-medium text-xs truncate">{option.optionLabel}</span>
-                          {Number(option.priceModifier) > 0 && (
-                            <span className="text-[#D4AF37] text-[10px] ml-auto shrink-0">+${option.priceModifier}</span>
-                          )}
-                          {Number(option.priceModifier) < 0 && (
-                            <span className="text-emerald-600 text-[10px] ml-auto shrink-0">${option.priceModifier}</span>
-                          )}
-                          {configuration[groupName] === option.optionValue && (
-                            <Check className="w-3 h-3 text-[#D4AF37] ml-auto shrink-0" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Sticky Price Bar */}
-      <div className="sticky bottom-0 left-0 right-0 bg-white border-t border-[#CBD5E1]/50 py-4 px-4 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] z-40">
-        <div className="max-w-[1280px] mx-auto flex items-center justify-between">
-          <div>
-            <p className="text-[#94A3B8] text-xs">Total Price</p>
-            <p className="text-[#0B1426] font-body font-bold text-xl">${totalPrice.toFixed(2)} USD</p>
-          </div>
-          <button
-            onClick={handleAddToCart}
-            disabled={addToCart.isPending || !model.inStock}
-            className="flex items-center gap-2 bg-[#D4AF37] text-[#0B1426] font-body font-semibold text-sm uppercase tracking-wider px-8 py-3.5 rounded-lg hover:bg-[#E5C158] transition-all disabled:opacity-50"
-          >
-            <ShoppingBag className="w-4 h-4" />
-            {addToCart.isPending ? 'Adding...' : 'ADD TO CART'}
-          </button>
         </div>
       </div>
     </div>
