@@ -1,78 +1,121 @@
 import { getDb } from "../api/queries/connection";
+import { products, upgrades } from "./schema";
 import { eq } from "drizzle-orm";
-import { categories, products, configOptions, reviews } from "./schema";
 
 async function seed() {
   const db = getDb();
-  console.log("Updating database with real watch images...");
+  console.log("Updating products with new moddys-watches.com style images...");
 
-  // Update config options with real extracted images
-  // GMT CASE images
-  const gmtCaseImages: Record<string, string> = {
-    "brushed-silver": "/images/parts/gmt/asset_1.png",
-    "rose-gold": "/images/parts/gmt/asset_2.png",
-    "gold": "/images/parts/gmt/asset_3.png",
-    "black-pvd": "/images/parts/gmt/asset_4.png",
-  }
-  for (const [value, image] of Object.entries(gmtCaseImages)) {
-    await db.update(configOptions).set({ previewImage: image }).where(eq(configOptions.optionValue, value))
-  }
+  // Update configurator products with new images
+  const updates = [
+    { slug: "seitona-configurator", image: "/images/config-seitona.jpg" },
+    { slug: "gmt-configurator", image: "/images/config-gmt2.jpg" },
+    { slug: "seikojust-configurator", image: "/images/config-seikojust2.jpg" },
+    { slug: "daydate-configurator", image: "/images/config-daydate.jpg" },
+    { slug: "oak-configurator", image: "/images/config-oak.jpg" },
+    { slug: "seikomariner-configurator", image: "/images/config-seikomariner.jpg" },
+    { slug: "nautiko-configurator", image: "/images/config-nautiko.jpg" },
+  ];
 
-  // GMT DIAL images
-  const gmtDialImages: Record<string, string> = {
-    "black-dot": "/images/parts/gmt/asset_5.png",
-    "black-baton": "/images/parts/gmt/asset_6.png",
-    "black-arabic": "/images/parts/gmt/asset_7.png",
-    "black-gmt-red": "/images/parts/gmt/asset_8.png",
-    "black-gmt-blue": "/images/parts/gmt/asset_9.png",
-    "grey-dot": "/images/parts/gmt/asset_10.png",
-    "grey-baton": "/images/parts/gmt/asset_11.png",
-    "silver-dot": "/images/parts/gmt/asset_12.png",
-    "silver-baton": "/images/parts/gmt/asset_13.png",
-    "blue-dot": "/images/parts/gmt/asset_14.png",
-    "blue-baton": "/images/parts/gmt/asset_15.png",
-    "brown-dot": "/images/parts/gmt/asset_16.png",
-    "brown-baton": "/images/parts/gmt/asset_17.png",
-    "green-dot": "/images/parts/gmt/asset_18.png",
-    "green-baton": "/images/parts/gmt/asset_19.png",
-  }
-  for (const [value, image] of Object.entries(gmtDialImages)) {
-    await db.update(configOptions).set({ previewImage: image }).where(eq(configOptions.optionValue, value))
+  for (const u of updates) {
+    await db.update(products).set({ image: u.image }).where(eq(products.slug, u.slug));
   }
 
-  // DAY-DATE CASE images
-  const ddCaseImages: Record<string, string> = {
-    "silver-fluted": "/images/parts/asset_1.png",
-    "gold-fluted": "/images/parts/asset_2.png",
-    "rosegold-fluted": "/images/parts/asset_3.png",
-    "silver-smooth": "/images/parts/asset_4.png",
-    "gold-smooth": "/images/parts/asset_5.png",
-    "rosegold-smooth": "/images/parts/asset_6.png",
-    "silver-twotone": "/images/parts/asset_7.png",
-    "gold-twotone": "/images/parts/asset_8.png",
-    "rosegold-twotone": "/images/parts/asset_9.png",
-    "rosegold-roman": "/images/parts/asset_10.png",
-    "black-pvd": "/images/parts/asset_11.png",
-  }
-  for (const [value, image] of Object.entries(ddCaseImages)) {
-    await db.update(configOptions).set({ previewImage: image }).where(eq(configOptions.optionValue, value))
-  }
-
-  // DAY-DATE BRACELET images
-  const ddBraceletImages: Record<string, string> = {
-    "president": "/images/parts/asset_12.png",
-    "jubilee": "/images/parts/asset_13.png",
-    "oyster": "/images/parts/asset_14.png",
-  }
-  for (const [value, image] of Object.entries(ddBraceletImages)) {
-    await db.update(configOptions).set({ previewImage: image }).where(eq(configOptions.optionValue, value))
+  // Insert Seikomariner and Nautiko products if they don't exist
+  const existingSeikomariner = await db.select().from(products).where(eq(products.slug, "seikomariner-configurator"));
+  if (!existingSeikomariner.length) {
+    await db.insert(products).values({
+      name: "SEIKOMARINER CONFIGURATOR",
+      slug: "seikomariner-configurator",
+      description: "Build your own dive watch with submariner styling. Unidirectional rotating bezel, luminous markers, and robust construction for underwater adventures.",
+      shortDescription: "Dive watch configurator",
+      basePrice: "299.00",
+      image: "/images/config-seikomariner.jpg",
+      categoryId: 4,
+      modelType: "seikomariner",
+      rating: "4.8",
+      reviewCount: 20,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "40mm", waterResistance: "200m", crystal: "Sapphire" }),
+    });
   }
 
-  console.log("Config options updated with real extracted images from dhwatchmods.com!");
-  console.log("- GMT CASE: 4 real watch case images")
-  console.log("- GMT DIAL: 15 real dial images")
-  console.log("- DAY-DATE CASE: 11 real case images")
-  console.log("- DAY-DATE BRACELET: 3 real bracelet images")
+  const existingNautiko = await db.select().from(products).where(eq(products.slug, "nautiko-configurator"));
+  if (!existingNautiko.length) {
+    await db.insert(products).values({
+      name: "NAUTIKO CONFIGURATOR",
+      slug: "nautiko-configurator",
+      description: "Create a nautical luxury sports watch with integrated bracelet and striped dial. The perfect blend of sportiness and elegance.",
+      shortDescription: "Nautical sports configurator",
+      basePrice: "329.00",
+      image: "/images/config-nautiko.jpg",
+      categoryId: 4,
+      modelType: "nautiko",
+      rating: "4.9",
+      reviewCount: 16,
+      inStock: true,
+      specifications: JSON.stringify({ movement: "Seiko NH35", caseSize: "40mm", waterResistance: "100m", crystal: "Sapphire" }),
+    });
+  }
+
+  // Seed upgrades for configurator products
+  console.log("Seeding upgrades...");
+  
+  // Get product IDs
+  const allProducts = await db.select({ id: products.id, slug: products.slug }).from(products);
+  
+  for (const p of allProducts) {
+    if (!p.slug.endsWith("-configurator")) continue;
+    
+    // Check if upgrades already exist for this product
+    const existing = await db.select().from(upgrades).where(eq(upgrades.productId, p.id));
+    if (existing.length > 0) continue;
+    
+    await db.insert(upgrades).values([
+      {
+        productId: p.id,
+        name: "Premium Rotor x1 - Gold",
+        description: "Gold-plated automatic rotor with custom engraving visible through the caseback",
+        basePrice: "29.90",
+        salePrice: "59.90",
+        isPopular: true,
+      },
+      {
+        productId: p.id,
+        name: "Warranty Extension",
+        description: "Extend your warranty from 1 year to 2 years. Covers all manufacturing defects and movement issues.",
+        basePrice: "19.90",
+        salePrice: "39.90",
+        isPopular: true,
+      },
+      {
+        productId: p.id,
+        name: "+5ATM Water Resistance",
+        description: "Upgrade water resistance from 10ATM to 15ATM (150m). Additional pressure testing and gasket sealing.",
+        basePrice: "39.90",
+        salePrice: "79.90",
+        isPopular: true,
+      },
+      {
+        productId: p.id,
+        name: "Sapphire Crystal AR Coating",
+        description: "Anti-reflective coating on the underside of the sapphire crystal for better legibility.",
+        basePrice: "14.90",
+        salePrice: "29.90",
+        isPopular: false,
+      },
+      {
+        productId: p.id,
+        name: "Custom Caseback Engraving",
+        description: "Personalize your caseback with custom text or initials (max 20 characters).",
+        basePrice: "9.90",
+        salePrice: "19.90",
+        isPopular: false,
+      },
+    ]);
+  }
+
+  console.log("Done! Updated products with new images and seeded upgrades.");
   process.exit(0);
 }
 

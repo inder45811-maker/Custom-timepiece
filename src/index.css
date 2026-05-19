@@ -5,44 +5,25 @@
 @layer base {
   :root {
     --background: 0 0% 100%;
-    --foreground: 222 47% 15%;
+    --foreground: 220 9% 46%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 15%;
+    --card-foreground: 220 9% 46%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 15%;
-    --primary: 222 47% 15%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 15%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 57%;
+    --popover-foreground: 220 9% 46%;
+    --primary: 220 43% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 43% 11%;
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
     --accent: 43 74% 52%;
-    --accent-foreground: 222 47% 15%;
+    --accent-foreground: 220 43% 11%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 43 74% 52%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 220 43% 11%;
     --radius: 0.625rem;
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
-
-    --navy-950: #0B1426;
-    --navy-900: #0F1D3A;
-    --navy-800: #162544;
-    --charcoal: #1E293B;
-    --slate-400: #94A3B8;
-    --slate-200: #CBD5E1;
-    --slate-50: #F1F5F9;
-    --gold-400: #D4AF37;
-    --gold-300: #E5C158;
-    --gold-500: #B8941F;
   }
 
   * {
@@ -50,26 +31,25 @@
   }
 
   body {
-    font-family: 'Inter', sans-serif;
-    @apply bg-white text-foreground antialiased;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #374151;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'DM Sans', sans-serif;
+    color: #111827;
   }
 }
 
 @layer utilities {
   .font-display {
-    font-family: 'Playfair Display', serif;
+    font-family: 'DM Sans', sans-serif;
   }
   .font-body {
     font-family: 'Inter', sans-serif;
-  }
-  .text-gold {
-    color: var(--gold-400);
-  }
-  .bg-navy {
-    background-color: var(--navy-950);
   }
 }

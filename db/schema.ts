@@ -20,10 +20,7 @@ export const users = mysqlTable("users", {
   avatar: text("avatar"),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt")
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date()),
+  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
   lastSignInAt: timestamp("lastSignInAt").defaultNow().notNull(),
 });
 
@@ -39,8 +36,6 @@ export const categories = mysqlTable("categories", {
   sortOrder: int("sortOrder").default(0),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
-
-export type Category = typeof categories.$inferSelect;
 
 export const products = mysqlTable("products", {
   id: serial("id").primaryKey(),
@@ -61,10 +56,7 @@ export const products = mysqlTable("products", {
   isNew: boolean("isNew").default(false),
   specifications: json("specifications"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
-
-export type Product = typeof products.$inferSelect;
 
 export const configOptions = mysqlTable("config_options", {
   id: serial("id").primaryKey(),
@@ -79,7 +71,16 @@ export const configOptions = mysqlTable("config_options", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-export type ConfigOption = typeof configOptions.$inferSelect;
+export const upgrades = mysqlTable("upgrades", {
+  id: serial("id").primaryKey(),
+  productId: bigint("productId", { mode: "number", unsigned: true }).notNull(),
+  name: varchar("name", { length: 200 }).notNull(),
+  description: varchar("description", { length: 500 }),
+  basePrice: decimal("basePrice", { precision: 10, scale: 2 }).notNull(),
+  salePrice: decimal("salePrice", { precision: 10, scale: 2 }),
+  isPopular: boolean("isPopular").default(false),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
 
 export const cartItems = mysqlTable("cart_items", {
   id: serial("id").primaryKey(),
@@ -87,13 +88,11 @@ export const cartItems = mysqlTable("cart_items", {
   sessionId: varchar("sessionId", { length: 100 }),
   productId: bigint("productId", { mode: "number", unsigned: true }).notNull(),
   configuration: json("configuration").notNull(),
+  upgrades: json("upgrades"),
   quantity: int("quantity").default(1),
   unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
-
-export type CartItem = typeof cartItems.$inferSelect;
 
 export const orders = mysqlTable("orders", {
   id: serial("id").primaryKey(),
@@ -107,10 +106,7 @@ export const orders = mysqlTable("orders", {
   email: varchar("email", { length: 255 }).notNull(),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().notNull(),
 });
-
-export type Order = typeof orders.$inferSelect;
 
 export const orderItems = mysqlTable("order_items", {
   id: serial("id").primaryKey(),
@@ -118,22 +114,18 @@ export const orderItems = mysqlTable("order_items", {
   productId: bigint("productId", { mode: "number", unsigned: true }).notNull(),
   productName: varchar("productName", { length: 200 }).notNull(),
   configuration: json("configuration").notNull(),
+  upgrades: json("upgrades"),
   quantity: int("quantity").notNull(),
   unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-export type OrderItem = typeof orderItems.$inferSelect;
-
 export const reviews = mysqlTable("reviews", {
   id: serial("id").primaryKey(),
   productId: bigint("productId", { mode: "number", unsigned: true }).notNull(),
-  userId: bigint("userId", { mode: "number", unsigned: true }),
   userName: varchar("userName", { length: 255 }).notNull(),
   rating: int("rating").notNull(),
   comment: text("comment").notNull(),
   isVerified: boolean("isVerified").default(false),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
-
-export type Review = typeof reviews.$inferSelect;

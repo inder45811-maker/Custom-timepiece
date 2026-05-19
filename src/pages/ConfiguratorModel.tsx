@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate, Link } from 'react-router'
 import { trpc } from '@/providers/trpc'
+import { Home, ChevronDown, ChevronUp, Clock, Truck, Check } from 'lucide-react'
 
 export default function ConfiguratorModel() {
   const { slug } = useParams<{ slug: string }>()
@@ -9,7 +10,15 @@ export default function ConfiguratorModel() {
     { slug: slug ?? '' },
     { enabled: !!slug }
   )
+  const { data: upgradesList } = trpc.upgrade.getByProduct.useQuery(
+    { productId: model?.id ?? 0 },
+    { enabled: !!model?.id }
+  )
+
   const [configuration, setConfiguration] = useState<Record<string, string>>({})
+  const [selectedUpgrades, setSelectedUpgrades] = useState<number[]>([])
+  const [popularOpen, setPopularOpen] = useState(true)
+  const [accordions, setAccordions] = useState<Record<string, boolean>>({})
 
   const { data: priceData } = trpc.configurator.calculatePrice.useQuery(
     { productId: model?.id ?? 0, configuration },
@@ -25,7 +34,6 @@ export default function ConfiguratorModel() {
     },
   })
 
-  // Initialize defaults
   useEffect(() => {
     if (model?.optionGroups) {
       const defaults: Record<string, string> = {}
@@ -36,21 +44,45 @@ export default function ConfiguratorModel() {
     }
   }, [model])
 
-  const totalPrice = priceData?.totalPrice ?? Number(model?.basePrice ?? 0)
+  const basePrice = priceData?.totalPrice ?? Number(model?.basePrice ?? 0)
+  const upgradesTotal = (upgradesList ?? [])
+    .filter(u => selectedUpgrades.includes(u.id))
+    .reduce((sum, u) => sum + Number(u.basePrice), 0)
+  const totalPrice = basePrice + upgradesTotal
 
   const handleSelect = (group: string, value: string) => {
     setConfiguration(prev => ({ ...prev, [group]: value }))
   }
 
+  const toggleUpgrade = (id: number) => {
+    setSelectedUpgrades(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id])
+  }
+
+  const toggleAccordion = (key: string) => {
+    setAccordions(prev => ({ ...prev, [key]: !prev[key] }))
+  }
+
   const handleAddToCart = () => {
     if (!model) return
-    addToCart.mutate({ productId: model.id, configuration, quantity: 1 })
+    const upgradesConfig: Record<number, boolean> = {}
+    selectedUpgrades.forEach(id => { upgradesConfig[id] = true })
+    addToCart.mutate({
+      productId: model.id,
+      configuration,
+      quantity: 1,
+    })
   }
+
+  // Calculate estimated delivery (7-10 business days from now)
+  const now = new Date()
+  const deliveryStart = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+  const deliveryEnd = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000)
+  const formatDate = (d: Date) => d.toLocaleDateString('en-US', { day: 'numeric', month: 'long' })
 
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#1E293B] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-2 border-[#111827] border-t-transparent rounded-full animate-spin" />
       </div>
     )
   }
@@ -59,8 +91,8 @@ export default function ConfiguratorModel() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h2 className="text-lg font-semibold">Model not found</h2>
-          <Link to="/configurator" className="mt-3 text-sm text-[#6B7280] hover:underline inline-block">Back</Link>
+          <h2 className="text-lg font-semibold text-[#111827]">Model not found</h2>
+          <Link to="/configurator" className="mt-3 text-sm text-[#6B7280] hover:underline inline-block">Back to Configurator</Link>
         </div>
       </div>
     )
@@ -76,178 +108,253 @@ export default function ConfiguratorModel() {
     colorCode: string | null
   }>>
 
+  const popularUpgrades = (upgradesList ?? []).filter(u => u.isPopular)
+  const features = [
+    'Premium look & without luxury price',
+    'Hand-assembled by professionals',
+    '1-Year warranty + Worldwide express shipping',
+  ]
+
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-[1400px] mx-auto px-4 py-6">
-        <div className="grid lg:grid-cols-[1fr_400px] xl:grid-cols-[1fr_440px] gap-10">
-          {/* Left: Option Groups */}
-          <div className="space-y-6 overflow-y-auto max-h-[calc(100vh-120px)] pr-2">
-            {Object.entries(optionGroups).map(([groupName, options]) => {
-              const selected = options.find(o => o.optionValue === configuration[groupName])
-              const hasImages = options.some(o => o.previewImage)
-              const allColorSwatches = options.every(o => o.colorCode && !o.previewImage)
-              return (
-                <div key={groupName}>
-                  {/* Group Header - matching reference: label left, selected value right */}
-                  <div className="flex items-center justify-between mb-3">
-                    <h3 className="font-body font-bold text-[#1E293B] text-[11px] uppercase tracking-[0.12em]">{groupName}</h3>
-                    <span className="text-[11px] text-[#6B7280] font-body">{selected?.optionLabel}</span>
-                  </div>
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-6">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-1.5 text-[11px] text-[#9CA3AF] mb-6">
+          <Link to="/" className="flex items-center hover:text-[#111827] transition-colors"><Home className="w-3 h-3" /></Link>
+          <span>/</span>
+          <span className="hover:text-[#111827] transition-colors">Collections</span>
+          <span>/</span>
+          <Link to="/configurator" className="hover:text-[#111827] transition-colors">Configurator</Link>
+          <span>/</span>
+          <span className="text-[#111827]">{model.name}</span>
+        </nav>
 
-                  {/* Swatch Grid */}
-                  {hasImages && !allColorSwatches ? (
-                    /* Visual image swatches for CASE/DIAL/BRACELET */
-                    <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2">
-                      {options.map((option) => (
-                        <button
-                          key={option.id}
-                          onClick={() => handleSelect(groupName, option.optionValue)}
-                          className={`relative aspect-square rounded-lg border-2 overflow-hidden transition-all duration-150 ${
-                            configuration[groupName] === option.optionValue
-                              ? 'border-[#1E293B] shadow-md'
-                              : 'border-[#E5E7EB] hover:border-[#CBD5E1]'
-                          }`}
-                          title={option.optionLabel}
-                        >
-                          {option.previewImage ? (
-                            <img src={option.previewImage} alt={option.optionLabel} className="w-full h-full object-cover" />
-                          ) : option.colorCode ? (
-                            <div className="w-full h-full flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${option.colorCode}22, ${option.colorCode}44)` }}>
-                              <div className="w-6 h-6 rounded-full border border-[#E5E7EB]" style={{ backgroundColor: option.colorCode }} />
-                            </div>
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center bg-[#F9FAFB]">
-                              <span className="text-[8px] text-[#6B7280] text-center px-0.5 leading-tight">{option.optionLabel}</span>
-                            </div>
-                          )}
-                          {/* Selected checkmark */}
-                          {configuration[groupName] === option.optionValue && (
-                            <div className="absolute top-1 left-1 w-4 h-4 bg-[#1E293B] rounded-full flex items-center justify-center">
-                              <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                              </svg>
-                            </div>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  ) : allColorSwatches ? (
-                    /* Pure color swatches for BEZEL/CROWN/CHAPTER RING */
-                    <div className="flex flex-wrap gap-2">
-                      {options.map((option) => (
-                        <button
-                          key={option.id}
-                          onClick={() => handleSelect(groupName, option.optionValue)}
-                          className={`group flex items-center gap-2 px-3 py-2 rounded-lg border transition-all duration-150 ${
-                            configuration[groupName] === option.optionValue
-                              ? 'border-[#1E293B] bg-[#F9FAFB]'
-                              : 'border-[#E5E7EB] hover:border-[#CBD5E1]'
-                          }`}
-                          title={option.optionLabel}
-                        >
-                          {option.colorCode && (
-                            <span className="w-5 h-5 rounded-full border border-[#E5E7EB] shrink-0" style={{ backgroundColor: option.colorCode }} />
-                          )}
-                          <span className="text-[11px] text-[#1E293B] font-body">{option.optionLabel}</span>
-                          {Number(option.priceModifier) > 0 && (
-                            <span className="text-[9px] text-[#D4AF37]">+${option.priceModifier}</span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    /* Text-only swatches for HANDSET/CASEBACK */
-                    <div className="flex flex-wrap gap-2">
-                      {options.map((option) => (
-                        <button
-                          key={option.id}
-                          onClick={() => handleSelect(groupName, option.optionValue)}
-                          className={`px-4 py-2 rounded-lg border text-[11px] font-body transition-all duration-150 ${
-                            configuration[groupName] === option.optionValue
-                              ? 'border-[#1E293B] bg-[#F9FAFB] font-semibold'
-                              : 'border-[#E5E7EB] text-[#6B7280] hover:border-[#CBD5E1]'
-                          }`}
-                        >
-                          {option.optionLabel}
-                          {Number(option.priceModifier) > 0 && <span className="text-[#D4AF37] ml-1">+${option.priceModifier}</span>}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-            <p className="text-[9px] text-[#94A3B8] pt-2">Powered by kickflip</p>
-          </div>
-
-          {/* Right: Preview */}
-          <div className="lg:sticky lg:top-20 lg:self-start">
-            {/* Price & Actions */}
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-lg font-body font-medium text-[#1E293B]">
-                ${totalPrice.toFixed(2)} USD
-              </span>
-              <div className="flex gap-1">
-                <button className="w-8 h-8 flex items-center justify-center text-[#9CA3AF] hover:text-[#1E293B] rounded-full hover:bg-[#F9FAFB]">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><circle cx="11" cy="11" r="8" /><path d="M21 21l-4.35-4.35" /></svg>
-                </button>
-                <button className="w-8 h-8 flex items-center justify-center text-[#9CA3AF] hover:text-[#1E293B] rounded-full hover:bg-[#F9FAFB]">
-                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-                </button>
-              </div>
-            </div>
-
-            {/* Watch Preview */}
-            <div className="bg-[#F9FAFB] rounded-xl p-6 flex items-center justify-center aspect-[4/5] max-h-[480px]">
+        {/* ===== PRODUCT LAYOUT ===== */}
+        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
+          {/* LEFT: Image */}
+          <div className="order-1">
+            <div className="relative bg-[#F9FAFB] rounded-xl p-6 sm:p-10 flex items-center justify-center aspect-[4/5] max-h-[560px]">
+              {/* Decorative curved arrows around image */}
+              <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-[0.08]" viewBox="0 0 400 500" fill="none">
+                <path d="M50 250 A150 200 0 1 1 350 250" stroke="#D4AF37" strokeWidth="2" strokeDasharray="8 4" />
+                <path d="M350 250 L340 240 M350 250 L340 260" stroke="#D4AF37" strokeWidth="2" />
+              </svg>
               <img
                 src={model.image || '/images/hero-watch.png'}
                 alt={model.name}
-                className="max-w-full max-h-full object-contain"
-                style={{ filter: 'drop-shadow(0 12px 30px rgba(0,0,0,0.08))' }}
+                className="relative z-10 max-w-full max-h-full object-contain"
+                style={{ filter: 'drop-shadow(0 16px 40px rgba(0,0,0,0.08))' }}
               />
             </div>
-
-            {/* Navigation Dots */}
+            {/* Dots */}
             <div className="flex items-center justify-center gap-1.5 mt-3">
-              <span className="w-2 h-2 rounded-full bg-[#1E293B]" />
-              <span className="w-2 h-2 rounded-full bg-[#CBD5E1]" />
+              <span className="w-2 h-2 rounded-full bg-[#111827]" />
+              <span className="w-2 h-2 rounded-full bg-[#E5E7EB]" />
+            </div>
+          </div>
+
+          {/* RIGHT: Product Info */}
+          <div className="order-2 space-y-5">
+            {/* Title & Price */}
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+              <h1 className="font-display font-light text-[#111827] text-2xl sm:text-3xl tracking-tight">
+                {model.name}
+              </h1>
+              <div className="flex items-center gap-2 shrink-0">
+                <span className="text-lg font-medium text-[#111827]">${totalPrice.toFixed(2)}</span>
+                <span className="text-sm text-[#9CA3AF] line-through">${(Number(model.basePrice) * 1.3).toFixed(2)}</span>
+              </div>
             </div>
 
-            {/* Add to Cart */}
-            <button
-              onClick={handleAddToCart}
-              disabled={addToCart.isPending || !model.inStock}
-              className="mt-5 w-full bg-[#1E293B] text-white font-body font-medium text-[11px] uppercase tracking-[0.12em] py-3.5 rounded-full hover:bg-[#334155] transition-colors disabled:opacity-50"
-            >
-              {addToCart.isPending ? 'Adding...' : 'Add to cart'}
-            </button>
+            {/* Popular Upgrades Accordion */}
+            {popularUpgrades.length > 0 && (
+              <div className="border border-[#E5E7EB] rounded-xl overflow-hidden">
+                <button
+                  onClick={() => setPopularOpen(!popularOpen)}
+                  className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-[#F9FAFB] transition-colors"
+                >
+                  <span className="text-sm font-medium text-[#111827]">Popular upgrades</span>
+                  {popularOpen ? <ChevronUp className="w-4 h-4 text-[#9CA3AF]" /> : <ChevronDown className="w-4 h-4 text-[#9CA3AF]" />}
+                </button>
+                {popularOpen && (
+                  <div className="px-4 pb-3 space-y-2 border-t border-[#E5E7EB]">
+                    {popularUpgrades.map((upgrade) => (
+                      <label key={upgrade.id} className="flex items-start gap-3 py-2 cursor-pointer group">
+                        <input
+                          type="checkbox"
+                          checked={selectedUpgrades.includes(upgrade.id)}
+                          onChange={() => toggleUpgrade(upgrade.id)}
+                          className="mt-0.5 w-4 h-4 rounded border-[#E5E7EB] text-[#111827] focus:ring-[#111827] focus:ring-offset-0"
+                        />
+                        <div className="flex-1">
+                          <span className="text-sm text-[#111827] group-hover:text-[#6B7280] transition-colors">{upgrade.name}</span>
+                          <p className="text-[10px] text-[#9CA3AF]">{upgrade.description}</p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-sm font-medium text-[#111827]">${Number(upgrade.basePrice).toFixed(2)}</span>
+                          {upgrade.salePrice && <span className="text-xs text-[#9CA3AF] line-through ml-1">${Number(upgrade.salePrice).toFixed(2)}</span>}
+                        </div>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-            {/* Configuration Summary */}
-            <div className="mt-4 space-y-1">
-              {Object.entries(configuration).map(([group, value]) => {
-                const opt = optionGroups[group]?.find(o => o.optionValue === value)
+            {/* Configuration swatches */}
+            <div className="space-y-4">
+              {Object.entries(optionGroups).map(([groupName, options]) => {
+                const selected = options.find(o => o.optionValue === configuration[groupName])
                 return (
-                  <div key={group} className="flex justify-between text-[10px]">
-                    <span className="text-[#9CA3AF]">{group}</span>
-                    <span className="text-[#1E293B] font-medium">{opt?.optionLabel ?? value}</span>
+                  <div key={groupName}>
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="text-[11px] font-medium uppercase tracking-wider text-[#111827]">{groupName}</h3>
+                      <span className="text-[11px] text-[#6B7280]">{selected?.optionLabel}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {options.map((option) => (
+                        <button
+                          key={option.id}
+                          onClick={() => handleSelect(groupName, option.optionValue)}
+                          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs transition-all ${
+                            configuration[groupName] === option.optionValue
+                              ? 'border-[#111827] bg-[#F9FAFB] font-medium'
+                              : 'border-[#E5E7EB] text-[#6B7280] hover:border-[#D1D5DB]'
+                          }`}
+                        >
+                          {option.previewImage ? (
+                            <img src={option.previewImage} alt="" className="w-6 h-6 rounded object-cover" />
+                          ) : option.colorCode ? (
+                            <span className="w-4 h-4 rounded-full border border-[#E5E7EB] shrink-0" style={{ backgroundColor: option.colorCode }} />
+                          ) : null}
+                          <span>{option.optionLabel}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )
               })}
             </div>
 
-            {/* Trust Badges */}
-            <div className="grid grid-cols-2 gap-4 mt-8 pt-6 border-t border-[#E5E7EB]">
-              <div className="text-center">
-                <span className="text-lg">🇬🇧</span>
-                <p className="text-[9px] font-body font-semibold uppercase tracking-wider text-[#1E293B] mt-1">Based in the UK</p>
-                <p className="text-[8px] text-[#9CA3AF]">Independent London workshop</p>
+            {/* ADD TO CART */}
+            <button
+              onClick={handleAddToCart}
+              disabled={addToCart.isPending || !model.inStock}
+              className="w-full bg-[#111827] text-white font-medium text-xs uppercase tracking-[0.12em] py-4 rounded-full hover:bg-[#374151] transition-colors disabled:opacity-50"
+            >
+              {addToCart.isPending ? 'Adding...' : 'ADD TO CART'}
+            </button>
+
+            {/* Process Timeline */}
+            <div className="flex items-center gap-2 py-2">
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-[#DCFCE7] flex items-center justify-center">
+                  <Check className="w-4 h-4 text-[#16A34A]" />
+                </div>
+                <span className="text-[9px] text-[#6B7280] mt-1 text-center leading-tight">Parts in<br/>stock</span>
               </div>
-              <div className="text-center">
-                <svg className="w-5 h-5 mx-auto text-[#60A5FA]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-                  <path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" />
-                </svg>
-                <p className="text-[9px] font-body font-semibold uppercase tracking-wider text-[#1E293B] mt-1">Premium Quality</p>
-                <p className="text-[8px] text-[#9CA3AF]">904L Steel / Sapphire</p>
+              <div className="flex-1 h-0.5 bg-[#E5E7EB] -mt-4" />
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-[#F3F4F6] flex items-center justify-center">
+                  <Clock className="w-4 h-4 text-[#6B7280]" />
+                </div>
+                <span className="text-[9px] text-[#6B7280] mt-1 text-center leading-tight">Assembly<br/>workshop</span>
+              </div>
+              <div className="flex-1 h-0.5 bg-[#E5E7EB] -mt-4" />
+              <div className="flex flex-col items-center">
+                <div className="w-8 h-8 rounded-full bg-[#F3F4F6] flex items-center justify-center">
+                  <Truck className="w-4 h-4 text-[#6B7280]" />
+                </div>
+                <span className="text-[9px] text-[#6B7280] mt-1 text-center leading-tight">Delivery</span>
+              </div>
+            </div>
+
+            {/* Estimated Delivery */}
+            <p className="text-[11px] text-[#6B7280]">
+              Estimated delivery date: <strong className="text-[#111827]">{formatDate(deliveryStart)} - {formatDate(deliveryEnd)} {deliveryEnd.getFullYear()}</strong>
+            </p>
+
+            {/* Description */}
+            <p className="text-sm text-[#374151] leading-relaxed">
+              {model.description || model.shortDescription}
+            </p>
+
+            {/* Feature List */}
+            <ul className="space-y-2">
+              {features.map((f, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-[#374151]">
+                  <Check className="w-4 h-4 text-[#16A34A] shrink-0 mt-0.5" />
+                  <span>{f}</span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Expandable Accordion Sections */}
+            <div className="border-t border-[#E5E7EB]">
+              {/* Description */}
+              <div className="border-b border-[#E5E7EB]">
+                <button onClick={() => toggleAccordion('desc')} className="w-full flex items-center justify-between py-3 text-left">
+                  <span className="flex items-center gap-2 text-sm text-[#111827]">
+                    <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" /></svg>
+                    Description
+                  </span>
+                  {accordions['desc'] ? <ChevronUp className="w-4 h-4 text-[#9CA3AF]" /> : <ChevronDown className="w-4 h-4 text-[#9CA3AF]" />}
+                </button>
+                {accordions['desc'] && (
+                  <div className="pb-4 text-sm text-[#374151] leading-relaxed">
+                    <p>This {model.name} is a fully customizable Seiko Mod watch built to your exact specifications. Hand-assembled by our expert watchmakers in London using premium components including <strong>904L stainless steel cases</strong>, <strong>sapphire crystals</strong>, and <strong>reliable Seiko automatic movements</strong>.</p>
+                    <p className="mt-2">Each watch is individually tested for water resistance and accuracy before shipping. Our watches combine the legendary reliability of Seiko movements with luxury-inspired designs at a fraction of the cost.</p>
+                  </div>
+                )}
+              </div>
+
+              {/* Components */}
+              <div className="border-b border-[#E5E7EB]">
+                <button onClick={() => toggleAccordion('components')} className="w-full flex items-center justify-between py-3 text-left">
+                  <span className="flex items-center gap-2 text-sm text-[#111827]">
+                    <svg className="w-4 h-4 text-[#9CA3AF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17l4.25-4.25a4.5 4.5 0 00-6.36-6.36L4.5 9.17a4.5 4.5 0 006.36 6.36l1.5-1.5M16.5 19.5l2.25-2.25M19.5 16.5l-2.25 2.25" /></svg>
+                    Components and materials
+                  </span>
+                  {accordions['components'] ? <ChevronUp className="w-4 h-4 text-[#9CA3AF]" /> : <ChevronDown className="w-4 h-4 text-[#9CA3AF]" />}
+                </button>
+                {accordions['components'] && (
+                  <div className="pb-4 space-y-1">
+                    {[
+                      ['Movement', 'Seiko NH35 / NH36 Automatic'],
+                      ['Crystal', 'Flat Sapphire Crystal'],
+                      ['Case Material', '904L Stainless Steel (316L optional)'],
+                      ['Case Diameter', '40mm - 41mm (model dependent)'],
+                      ['Lug Width', '20mm'],
+                      ['Lume', 'BGW9 Swiss Super-LumiNova'],
+                      ['Water Resistance', '100m / 10ATM'],
+                      ['Crown', 'Screw-down'],
+                    ].map(([label, value]) => (
+                      <div key={label} className="flex justify-between py-1 text-xs border-b border-[#F3F4F6]">
+                        <span className="text-[#6B7280]">{label}</span>
+                        <span className="text-[#111827] font-medium">{value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Shipping */}
+              <div className="border-b border-[#E5E7EB]">
+                <button onClick={() => toggleAccordion('shipping')} className="w-full flex items-center justify-between py-3 text-left">
+                  <span className="flex items-center gap-2 text-sm text-[#111827]">
+                    <Truck className="w-4 h-4 text-[#9CA3AF]" />
+                    Shipping & Returns
+                  </span>
+                  {accordions['shipping'] ? <ChevronUp className="w-4 h-4 text-[#9CA3AF]" /> : <ChevronDown className="w-4 h-4 text-[#9CA3AF]" />}
+                </button>
+                {accordions['shipping'] && (
+                  <div className="pb-4 text-sm text-[#374151] leading-relaxed space-y-2">
+                    <p>We ship worldwide via <strong>DHL Express</strong>. All orders include full tracking and insurance.</p>
+                    <p>Processing time: <strong>7-10 business days</strong> (hand assembly)</p>
+                    <p>Shipping time: <strong>5-10 business days</strong></p>
+                    <p>We offer a <strong>30-day hassle-free return policy</strong>. If you're not completely satisfied, return your watch in its original condition for a full refund.</p>
+                  </div>
+                )}
               </div>
             </div>
           </div>

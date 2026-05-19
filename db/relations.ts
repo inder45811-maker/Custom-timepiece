@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { users, categories, products, cartItems, orders, orderItems, reviews, configOptions } from "./schema";
+import { users, categories, products, cartItems, orders, orderItems, reviews, configOptions, upgrades } from "./schema";
 
 export const usersRelations = relations(users, ({ many }) => ({
   cartItems: many(cartItems),
@@ -20,11 +20,19 @@ export const productsRelations = relations(products, ({ one, many }) => ({
   orderItems: many(orderItems),
   reviews: many(reviews),
   configOptions: many(configOptions),
+  upgrades: many(upgrades),
 }));
 
 export const configOptionsRelations = relations(configOptions, ({ one }) => ({
   product: one(products, {
     fields: [configOptions.productId],
+    references: [products.id],
+  }),
+}));
+
+export const upgradesRelations = relations(upgrades, ({ one }) => ({
+  product: one(products, {
+    fields: [upgrades.productId],
     references: [products.id],
   }),
 }));
@@ -60,10 +68,6 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
 }));
 
 export const reviewsRelations = relations(reviews, ({ one }) => ({
-  user: one(users, {
-    fields: [reviews.userId],
-    references: [users.id],
-  }),
   product: one(products, {
     fields: [reviews.productId],
     references: [products.id],

@@ -5,6 +5,7 @@ import { configuratorRouter } from "./configurator-router";
 import { cartRouter } from "./cart-router";
 import { orderRouter } from "./order-router";
 import { reviewRouter } from "./review-router";
+import { upgradeRouter } from "./upgrade-router";
 import { createRouter, publicQuery } from "./middleware";
 
 export const appRouter = createRouter({
@@ -16,6 +17,7 @@ export const appRouter = createRouter({
   cart: cartRouter,
   order: orderRouter,
   review: reviewRouter,
+  upgrade: upgradeRouter,
 });
 
 export type AppRouter = typeof appRouter;
