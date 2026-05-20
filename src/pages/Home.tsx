@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { trpc } from '@/providers/trpc'
+import { fallbackBestSellers, fallbackReviews } from '@/data/fallback'
 import { Star, Check, ArrowRight } from 'lucide-react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -90,6 +91,8 @@ function BestSellersSection() {
     onSuccess: () => { utils.cart.getCount.invalidate(); utils.cart.get.invalidate() },
   })
 
+  const products = (bestsellers && bestsellers.length > 0) ? bestsellers : fallbackBestSellers
+
   useEffect(() => {
     const el = ref.current
     if (!el) return
@@ -98,9 +101,7 @@ function BestSellersSection() {
       { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, ease: 'power2.out',
         scrollTrigger: { trigger: el, start: 'top 85%' } }
     )
-  }, [bestsellers])
-
-  const products = bestsellers ?? []
+  }, [])
 
   return (
     <section ref={ref} className="py-12 sm:py-16">
@@ -188,12 +189,7 @@ function WhyChooseSection() {
 
 function ReviewsSection() {
   const { data: reviews } = trpc.review.getRecent.useQuery({ limit: 6 })
-  const display = reviews && reviews.length > 0 ? reviews : [
-    { userName: 'James R.', rating: 5, comment: 'This watch IS stunning — will be back. Customer service was great!' },
-    { userName: 'Ryan Stephens', rating: 5, comment: 'Turned out better than expected will be buying again' },
-    { userName: 'David K.', rating: 5, comment: 'Awesome watch, really impressed by the quality. Service as always is 5 star!' },
-    { userName: 'Andrew M.', rating: 5, comment: 'Quality of this watch is unbelievable. Fast turn around too.' },
-  ]
+  const display = (reviews && reviews.length > 0) ? reviews : fallbackReviews
 
   return (
     <section className="py-12 sm:py-16">

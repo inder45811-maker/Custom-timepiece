@@ -38,10 +38,10 @@ export default function App() {
 
 function LoadingScreen() {
   return (
-    <div className="min-h-screen bg-[#0B1426] flex items-center justify-center">
+    <div className="min-h-screen flex items-center justify-center bg-white">
       <div className="text-center">
-        <div className="w-12 h-12 border-2 border-[#D4AF37] border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-[#94A3B8] text-sm font-body">Loading...</p>
+        <div className="w-10 h-10 border-2 border-[#111827] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+        <p className="text-[#6B7280] text-sm font-body">Loading...</p>
       </div>
     </div>
   )

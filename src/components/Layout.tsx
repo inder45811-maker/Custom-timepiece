@@ -20,14 +20,14 @@ export default function Layout() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* Announcement Bar */}
-      <div className="bg-white border-b border-[#E5E7EB] text-center py-1.5">
+      <div className="border-b border-[#E5E7EB] text-center py-1.5 bg-white">
         <p className="text-[11px] font-medium font-body uppercase tracking-[0.12em] text-[#111827]">
           BUY 2, GET 20% OFF | LIMITED TIME
         </p>
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-white border-b border-[#E5E7EB]">
+      <header className="sticky top-0 z-50 border-b border-[#E5E7EB] bg-white">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6">
           <div className="flex items-center justify-between h-14">
             {/* Mobile menu button */}
@@ -129,7 +129,7 @@ export default function Layout() {
 
 function Footer() {
   return (
-    <footer className="bg-white border-t border-[#E5E7EB]">
+    <footer className="border-t border-[#E5E7EB] bg-white">
       {/* Trust Badges */}
       <div className="max-w-[1200px] mx-auto px-4 py-10">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">

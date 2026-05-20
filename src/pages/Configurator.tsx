@@ -1,15 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { trpc } from '@/providers/trpc'
+import { fallbackProducts } from '@/data/fallback'
 import { SlidersHorizontal, ChevronDown, Home } from 'lucide-react'
 
 export default function Configurator() {
-  const { data: models, isLoading } = trpc.configurator.getModels.useQuery()
+  const { data: models } = trpc.configurator.getModels.useQuery()
   const [sortBy, setSortBy] = useState('best_selling')
   const [sortOpen, setSortOpen] = useState(false)
 
-  const display = models ?? []
+  const apiModels = models ?? []
+  const fallbackModels = fallbackProducts.filter(p => p.modelType)
+  const display = apiModels.length > 0 ? apiModels : fallbackModels
   const count = display.length
+  const isLoading = false // Use fallback data immediately
 
   const sortOptions = [
     { value: 'best_selling', label: 'Best selling' },
